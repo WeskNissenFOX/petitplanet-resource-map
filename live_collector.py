@@ -114,10 +114,11 @@ def category_of(asset):
 
 
 class Collector:
-    def __init__(self, rate=20.0, write_hz=0.2, duration=0.0, http_port=0, rebind_test=0.0, uid=0, skip_aux=False):
+    def __init__(self, rate=20.0, write_hz=0.2, duration=0.0, http_port=0, rebind_test=0.0, uid=0, skip_aux=False, reader=None, max_frames=0):
         # Snapshot-only map captures don't render the fishing rod or camera
         # state; skip those expensive component scans entirely.
         self.skip_aux = bool(skip_aux)
+        self.max_frames = int(max_frames or 0)
         self.rate = rate
         self.write_hz = write_hz
         self.duration = duration
@@ -130,7 +131,7 @@ class Collector:
         self.player_uid = int(uid or os.environ.get("PP_PLAYER_UID") or 0)
         self.snap = connect()
         self.bridge = self.snap.bridge
-        self.r = Reader(self.snap)
+        self.r = reader if reader is not None else Reader(self.snap)
         self.pid = self.snap.pid
         self.klass = {k: self.r.klass(v) for k, v in TYPE_INDEX.items()}
         # Load an existing discovery only if it still belongs to the current
@@ -251,9 +252,11 @@ class Collector:
 
     def _find_objects(self, klass, limit=16):
         """Find heap objects whose first word is the given Il2CppClass pointer."""
-        out = []
         if not klass:
-            return out
+            return []
+        if hasattr(self.snap, 'find_heap_class'):
+            return self.snap.find_heap_class(klass, limit=limit)
+        out = []
         needle = struct.pack('<Q', klass)
         for m in self.snap.regions():
             if not (0x70000000000 <= m['base'] < 0x80000000000):
@@ -755,6 +758,23 @@ class Collector:
             return {}
         found = {}
         sync_klass = self.klass["sync"]
+        if hasattr(self.snap, "find_heap_class"):
+            wanted_guids = {gs for gs, _ in wanted}
+            for addr in self.snap.find_heap_class(sync_klass):
+                if len(found) >= len(wanted_guids):
+                    break
+                try:
+                    if q64(self.read_one(addr, 8)) != sync_klass:
+                        continue
+                    gs = str(q64(self.read_one(addr + 0x68, 8)))
+                    if gs not in wanted_guids or gs in found:
+                        continue
+                    uid = q32(self.read_one(addr + 0x8C, 4))
+                    nick = self._read_cs_string(q64(self.read_one(addr + 0x50, 8)))
+                    found[gs] = {"address": hex(addr), "uid": uid, "nickname": nick}
+                except Exception:
+                    continue
+            return found
         for m in self.snap.regions():
             if not (0x70000000000 <= m["base"] < 0x80000000000):
                 continue
@@ -881,24 +901,29 @@ class Collector:
             return
         self.last_scan = now
         target = self.klass["entitydata"]
-        found = []
-        for m in self.snap.regions():
-            if not (0x70000000000 <= m["base"] < 0x80000000000):
-                continue
-            if m["state"] != 0x1000 or (m["protect"] & 0x100):
-                continue
-            if (m["protect"] & 0xFF) not in (2, 4, 8):
-                continue
-            base, size = m["base"], m["size"]
-            for off in range(0, size, 4 * 1024 * 1024):
-                n = min(4 * 1024 * 1024, size - off)
-                try:
-                    data = self.snap.read(base + off, n)
-                except Exception:
+        if hasattr(self.snap, "find_heap_class"):
+            found = self.snap.find_heap_class(target)
+            if found == self.entity_candidates:
+                return
+        else:
+            found = []
+            for m in self.snap.regions():
+                if not (0x70000000000 <= m["base"] < 0x80000000000):
                     continue
-                words = np.frombuffer(data, dtype="<u8")
-                for j in np.flatnonzero(words == target):
-                    found.append(base + off + int(j) * 8)
+                if m["state"] != 0x1000 or (m["protect"] & 0x100):
+                    continue
+                if (m["protect"] & 0xFF) not in (2, 4, 8):
+                    continue
+                base, size = m["base"], m["size"]
+                for off in range(0, size, 4 * 1024 * 1024):
+                    n = min(4 * 1024 * 1024, size - off)
+                    try:
+                        data = self.snap.read(base + off, n)
+                    except Exception:
+                        continue
+                    words = np.frombuffer(data, dtype="<u8")
+                    for j in np.flatnonzero(words == target):
+                        found.append(base + off + int(j) * 8)
         self.entity_candidates = found
         with open(os.path.join(STATE, "entity-pointers.json"), "w", encoding="utf8") as f:
             json.dump([hex(p) for p in found], f, indent=2)
@@ -1699,6 +1724,8 @@ class Collector:
                               f"stamina={p['stamina']}/{p['max_stamina']}", flush=True)
                         last_print = now
                     self.prev_player = p
+                    if self.max_frames and self.frame >= self.max_frames:
+                        break
                 except Exception as e:
                     self.err_streak += 1
                     msg = f"{type(e).__name__}: {e}"

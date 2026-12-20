@@ -13,6 +13,8 @@ LAST_DEBUG = {}
 
 
 def _scan(snap, klass, limit=3000):
+    if hasattr(snap, "find_heap_class"):
+        return snap.find_heap_class(klass, limit=limit)
     needle = struct.pack("<Q", klass)
     out = []
     for m in snap.regions():
@@ -35,16 +37,13 @@ def _scan(snap, klass, limit=3000):
                 if i < 0:
                     break
                 p = base + i
-                pos = i + 8
-                if p % 8:
-                    continue
-                try:
-                    if snap.u64(p) == klass:
-                        out.append(p)
-                        if len(out) >= limit:
-                            return out
-                except Exception:
-                    pass
+                if (p & 7) == 0:
+                    out.append(p)
+                    pos = i + 8
+                    if len(out) >= limit:
+                        return out
+                else:
+                    pos = (i + 7) & ~7
     return out
 
 
@@ -65,9 +64,22 @@ def _star(scale):
 
 
 def collect(snap, reader, entities, fast=None, meta=None):
+    k_entity = reader.klass(35044)
+    k_move = reader.klass(22648)
+    k_fish = reader.klass(1466)
+    if hasattr(snap, "scan_heap_classes"):
+        scanned = snap.scan_heap_classes([k_entity, k_move, k_fish])
+        entity_ptrs = scanned.get(int(k_entity), [])[:3000] if k_entity else []
+        move_ptrs = scanned.get(int(k_move), [])[:128] if k_move else []
+        fish_ptrs = scanned.get(int(k_fish), [])[:128] if k_fish else []
+    else:
+        entity_ptrs = _scan(snap, k_entity, 3000)
+        move_ptrs = _scan(snap, k_move, 128)
+        fish_ptrs = _scan(snap, k_fish, 128)
+
     # logical fish instances captured from the PSS snapshot
     entitydata = {}
-    for p in _scan(snap, reader.klass(35044), 3000):
+    for p in entity_ptrs:
         try:
             cfg = snap.u32(p + 0x18c)
             if not (41000 <= cfg <= 41500):
@@ -81,7 +93,7 @@ def collect(snap, reader, entities, fast=None, meta=None):
             pass
 
     moves = []
-    for p in _scan(snap, reader.klass(22648), 128):
+    for p in move_ptrs:
         try:
             lf = snap.u64(p + 0x60)
             if lf:
@@ -90,7 +102,7 @@ def collect(snap, reader, entities, fast=None, meta=None):
             pass
 
     fish = []
-    for lf in _scan(snap, reader.klass(1466), 128):
+    for lf in fish_ptrs:
         if not lf:
             continue
         try:

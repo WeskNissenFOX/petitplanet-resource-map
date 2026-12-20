@@ -219,10 +219,30 @@ def capture(pid=None, refresh_terrain=False):
             # when the content hash is unchanged.
             terrain_ok = False
             terrain_hash = ""
+            _probe = None
+            import world_ops
+            import codex_collector
             try:
-                import world_ops
                 from runtime_reader import Reader as _ProbeReader
                 _probe = _ProbeReader(snap)
+                if hasattr(snap, "scan_heap_classes"):
+                    prewarm_indices = (
+                        world_ops.TGRID_CLASS_INDEX,
+                        world_ops.TYPE_INDEX["core"],
+                        world_ops.TYPE_INDEX["sync"],
+                        world_ops.TYPE_INDEX["entity"],
+                        world_ops.TYPE_INDEX["camera"],
+                        22648,  # lcFishMove
+                        1466,   # lcfish
+                        codex_collector.CODEX_CLASS,
+                    )
+                    snap.scan_heap_classes([p for p in (_probe.klass(i) for i in prewarm_indices) if p])
+            except Exception as pe:
+                print("heap_prewarm_failed", type(pe).__name__, pe, flush=True)
+            try:
+                if _probe is None:
+                    from runtime_reader import Reader as _ProbeReader
+                    _probe = _ProbeReader(snap)
                 terrain_ok = bool(world_ops.extract_terrain(snap, _probe))
                 if terrain_ok:
                     terrain_hash = _terrain_hash()
@@ -237,7 +257,8 @@ def capture(pid=None, refresh_terrain=False):
             with contextlib.redirect_stdout(_quiet):
                 col = live_collector.Collector(
                     rate=20.0, write_hz=1000.0, duration=0.35,
-                    uid=configured_uid() or None, skip_aux=True)
+                    uid=configured_uid() or None, skip_aux=True,
+                    reader=_probe, max_frames=1)
                 # Same-map static data: reefs are replayed and mineral
                 # coordinates reused; only mineral hp/count/presence is live.
                 # Force/missing terrain, a map change, or a genuine terrain
@@ -276,8 +297,7 @@ def capture(pid=None, refresh_terrain=False):
             # First capture after a game restart caches CodexData object
             # addresses; every later capture re-reads their current maxStars.
             try:
-                import codex_collector
-                codex_collector.collect(snap, pid=pid, identity=game_identity, scan=True)
+                codex_collector.collect(snap, pid=pid, identity=game_identity, scan=True, reader=_probe)
             except Exception as ce:
                 print("codex_refresh_failed", type(ce).__name__, ce, flush=True)
             # Rebuild only for a real terrain content change, a map change, a

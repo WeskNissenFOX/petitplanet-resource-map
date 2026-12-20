@@ -42,6 +42,8 @@ def _atomic_json(path, data):
 
 def _scan_objects(snap, klass):
     """Find all heap objects whose first word is the CodexData class pointer."""
+    if hasattr(snap, "find_heap_class"):
+        return snap.find_heap_class(klass)
     needle = struct.pack("<Q", klass)
     out = []
     for m in snap.regions():
@@ -129,13 +131,13 @@ def _read_all(snap, klass, addresses, creature_klass):
     return out, bad, creatures, duplicates, conflicts, invalid_stars
 
 
-def collect(snap, pid=None, scan=False, identity=None):
+def collect(snap, pid=None, scan=False, identity=None, reader=None):
     """Refresh state/star_map.json from the live (PSS) snapshot.
 
     Returns the fresh {config_id: maxStars} map. `scan=True` forces a full
     heap scan; otherwise cached object addresses are re-read.
     """
-    reader = Reader(snap)
+    reader = reader if reader is not None else Reader(snap)
     klass = reader.klass(CODEX_CLASS)
     if not klass:
         raise RuntimeError("CodexData class not found")
