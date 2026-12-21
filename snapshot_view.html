@@ -330,6 +330,23 @@
     html[data-theme="dark"] .tip.card,
     html[data-theme="dark"] .rainbow-banner { box-shadow:none !important; }
     html[data-theme="dark"] .map-compass { filter:none !important; }
+
+    .bottom-bar.folded {right:auto; min-height:0; padding:0; border-radius:18px;}
+    .bottom-bar.folded > :not(#mapBarToggle) {display:none;}
+    #mapBarToggle {display:flex;align-items:center;justify-content:center;gap:4px;flex:none;min-height:32px;padding:0 10px;border:0;border-radius:17px;color:#694925;background:rgba(174,122,45,.12);font:600 12px system-ui;cursor:pointer;white-space:nowrap;}
+    #mapBarToggle:hover {background:rgba(174,122,45,.24);}
+    html[data-theme="dark"] #mapBarToggle {color:#d4eded;background:rgba(115,190,202,.15);}
+    html[data-theme="dark"] #mapBarToggle:hover {background:rgba(115,190,202,.28);}
+    .bottom-bar.folded #mapBarToggle svg {transform:rotate(180deg);}
+    @media(max-width:760px) {
+      .bottom-bar:not(.folded) { flex-wrap:wrap; }
+      .bottom-bar .map-tools { flex:1 1 auto; flex-wrap:wrap; }
+      .notice-panel[hidden] ~ .bottom-bar:not(.folded) { right:10px; }
+    }
+    @media(max-width:540px) {
+      .bottom-bar:not(.folded) { right:10px; }
+      .notice-panel:has(~ .bottom-bar:not(.folded)) { bottom:120px; }
+    }
   </style>
 </head>
 <body>
@@ -608,7 +625,11 @@
       </div>
 
       <div class="bottom-bar">
-<div class="map-tools" role="toolbar" aria-label="地图视角">
+        <button id="mapBarToggle" type="button" aria-controls="mapBarTools mapBarHint" aria-expanded="true">
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>收起</span>
+        </button>
+        <div class="map-tools" id="mapBarTools" role="toolbar" aria-label="地图视角">
             <button type="button" id="rotLeft" title="向左旋转视角（以视角中心为轴）" aria-label="向左旋转">↺</button>
             <button type="button" id="rotRight" title="向右旋转视角（以视角中心为轴）" aria-label="向右旋转">↻</button>
             <button type="button" id="tiltUp" title="视角更陡（接近俯视，以视角中心为轴）" aria-label="俯仰加">⌃</button>
@@ -617,10 +638,31 @@
             <button type="button" id="zoomOut" title="缩小" aria-label="缩小">－</button>
             <button type="button" id="resetView" title="重置视角" aria-label="重置视角">⌂</button>
           </div>
-<div class="map-hint">左键拖动：以视角中心旋转 · 滚轮：缩放 · 右键或 Shift+左键：平移</div>
+<div class="map-hint" id="mapBarHint">左键拖动：以视角中心旋转 · 滚轮：缩放 · 右键或 Shift+左键：平移</div>
       </div>
     </div>
   </main>
+  <script>
+  (function(){
+    const btn=document.getElementById('mapBarToggle'), bar=btn.parentElement;
+    const key='petitplanet.mapBar.folded';
+    function render(folded){
+      bar.classList.toggle('folded',folded);
+      btn.setAttribute('aria-expanded',String(!folded));
+      btn.querySelector('span').textContent=folded?'展开':'收起';
+      btn.title=folded?'展开地图操作栏':'收起地图操作栏';
+    }
+    let saved=false;
+    try {saved=localStorage.getItem(key)==='1';} catch {}
+    render(saved);
+    btn.addEventListener('click',ev=>{
+      ev.stopPropagation();
+      const folded=!bar.classList.contains('folded');
+      render(folded);
+      try {localStorage.setItem(key,folded?'1':'0');} catch {}
+    });
+  })();
+  </script>
   <div id="tip" class="tip hidden"></div>
   <div id="pin" class="tip card hidden"></div>
 
@@ -4687,7 +4729,7 @@ document.addEventListener("mouseleave", ()=>{ state.pointer.inside=false; state.
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden){ navHeld.clear(); state.pointer.inside=false; state.hoverGuid=null; hideTip(); } });
 window.addEventListener("scroll", ()=>{ state.pointer.inside=false; state.hoverGuid=null; hideTip(); }, true);
 stage.addEventListener("pointerdown", ev=>{
-  if(ev.target.closest && ev.target.closest(".map-tools")) return;
+  if(ev.target.closest && ev.target.closest(".bottom-bar")) return;
   let mode=null;
   if(ev.button===0 && !ev.shiftKey) mode=isPlanMode() ? "pan" : "rotate";
   else if(ev.button===2 || ev.shiftKey) mode="pan";
