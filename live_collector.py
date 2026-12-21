@@ -1193,6 +1193,31 @@ class Collector:
         # Proto states for tracked categories.
         tracked = [g for g in positions
                    if self.meta.get(g, {}).get("category") in TRACKED]
+        need_proto = self._read_proto_states(tracked)
+        for g in list(self.proto_state):
+            if g not in positions or self.meta.get(g, {}).get("category") not in TRACKED:
+                self.proto_state.pop(g, None)
+
+        if need_proto:
+            # Only pay for a candidate refresh / heap rescan when a new GUID is
+            # unresolved. Some scene models simply have no EntityData; they must
+            # not trigger a 500 MB rescan every couple of seconds.
+            new_missing = [g for g in need_proto if g not in self.missing_seen]
+            for g in new_missing:
+                self.missing_seen.add(g)
+            if new_missing:
+                self.resolve_proto_candidates()
+                still = [g for g in new_missing if g not in self.proto]
+                if still:
+                    self.rescan_entities()
+                # Frozen captures have no next frame to populate newly resolved data.
+                if self.max_frames == 1:
+                    resolved = [g for g in new_missing if g in self.proto]
+                    if resolved:
+                        self._read_proto_states(resolved)
+
+    def _read_proto_states(self, tracked):
+        """Read and validate the supplied entities, returning unresolved GUIDs."""
         need_proto = []
         reqs = []
         have = []
@@ -1318,22 +1343,7 @@ class Collector:
                     raw = ivals[i] if i < len(ivals) else None
                     if raw is not None:
                         self.proto_state.setdefault(g, {})["is_harvested"] = bool(raw[0])
-        for g in list(self.proto_state):
-            if g not in positions or self.meta.get(g, {}).get("category") not in TRACKED:
-                self.proto_state.pop(g, None)
-
-        if need_proto:
-            # Only pay for a candidate refresh / heap rescan when a new GUID is
-            # unresolved. Some scene models simply have no EntityData; they must
-            # not trigger a 500 MB rescan every couple of seconds.
-            new_missing = [g for g in need_proto if g not in self.missing_seen]
-            for g in new_missing:
-                self.missing_seen.add(g)
-            if new_missing:
-                self.resolve_proto_candidates()
-                still = [g for g in new_missing if g not in self.proto]
-                if still:
-                    self.rescan_entities()
+        return need_proto
 
     # ---------------- output ----------------
     def build_state(self):

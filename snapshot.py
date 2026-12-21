@@ -218,8 +218,8 @@ class Snapshot:
     seen.add(ip);unique.append(ip)
   missing=[p for p in unique if p not in self._heap_scan_cache]
   scanned=0;errors=0
+  hits={p:[] for p in missing}
   if missing:
-   hits={p:[] for p in missing}
    try:import numpy as np
    except Exception:np=None
    if np is not None:
@@ -239,12 +239,17 @@ class Snapshot:
     for off in range(0,size,chunk_size):
      addr=base+off
      n=min(chunk_size,size-off)
-     ok=k.ReadProcessMemory(self.handle,c.c_void_p(addr),buf,n,c.byref(nread))
-     got=nread.value
-     if not ok or got<8:
-      if not ok:errors+=1
+     # Retry just this block once. Never scan stale bytes after a short read.
+     for attempt in range(2):
+      nread.value=0
+      ok=k.ReadProcessMemory(self.handle,c.c_void_p(addr),buf,n,c.byref(nread))
+      if ok and nread.value==n:break
+     else:
+      errors+=1
       continue
+     got=nread.value
      scanned+=got
+     if got<8:continue
      if np is not None:
       align=(8-(addr&7))&7
       usable=got-align
@@ -275,9 +280,12 @@ class Snapshot:
          pos=i+8
         else:
          pos=i+(8-(p&7))
-   for p,lst in hits.items():
-    self._heap_scan_cache[p]=lst
-  out={p:list(self._heap_scan_cache.get(p,[])) for p in unique}
+   # Incomplete hits are useful to this caller only. Let later calls retry.
+   if errors:
+    if not return_stats:print("heap_scan_incomplete", "failed_blocks", errors, flush=True)
+   else:
+    self._heap_scan_cache.update(hits)
+  out={p:list(self._heap_scan_cache[p] if p in self._heap_scan_cache else hits[p]) for p in unique}
   if return_stats:
    return out,{'bytes':scanned,'errors':errors,'seconds':round(time.perf_counter()-t0,3)}
   return out
@@ -285,8 +293,9 @@ class Snapshot:
   if not class_ptr:return []
   p=int(class_ptr)
   if p not in self._heap_scan_cache:
-   self.scan_heap_classes([p])
-  res=self._heap_scan_cache.get(p,[])
+   res=self.scan_heap_classes([p])[p]
+  else:
+   res=self._heap_scan_cache[p]
   return list(res[:limit]) if limit is not None else list(res)
 if __name__=='__main__':
  with Snapshot() as s:
