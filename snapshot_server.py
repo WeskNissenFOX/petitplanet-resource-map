@@ -26,6 +26,7 @@ PAGE = os.path.join(HERE, "snapshot_view.html")
 CONFIG = os.path.join(STATE, "config.json")
 
 _busy = False
+_capture_started = 0.0
 _stopping = False
 _lock = threading.Lock()
 _last_ok = 0.0
@@ -360,7 +361,12 @@ def status():
 
 
 def auto_status():
-    return {"ok": True, "on": bool(_auto_on), "interval": float(_auto_interval),
+    now = time.monotonic()
+    # Keep timing on the session event so a stopped worker cannot overwrite a new timer.
+    deadline, duration, phase = getattr(_auto_stop, "map_timer", (now, 0, "ready"))
+    return {"phase": phase, "remaining": max(0, deadline - now),
+            "duration": duration, "elapsed": max(0, now - _capture_started) if _busy else 0,
+            "ok": True, "on": bool(_auto_on), "interval": float(_auto_interval),
             "capturing": bool(_busy), "last_capture": _last_ok or None,
             "last_error": _last_error or None,
             "last_error_kind": _last_error_kind or None,
@@ -410,6 +416,7 @@ def _auto_loop(stop):
                 if _gpid != _auto_grace_logged_pid:
                     _auto_grace_logged_pid = _gpid
                     print("[auto] game startup grace; waiting before first capture", flush=True)
+                stop.map_timer = (0, 0, "startup")
                 if stop.wait(1.0):
                     break
                 continue
@@ -436,6 +443,7 @@ def _auto_loop(stop):
             _auto_failures = min(4, _auto_failures + 1)
             delay = min(300.0, delay * (2 ** _auto_failures))
             print("[auto] capture error", type(exc).__name__, exc, flush=True)
+        stop.map_timer = (time.monotonic() + delay, delay, "retry" if _auto_failures else "wait")
         if stop.wait(delay):
             break
 
@@ -501,13 +509,14 @@ def _record_capture_failure(stage, error, kind, code=None, category=None, extra=
 
 
 def capture_now(refresh_terrain=False, trigger="manual"):
-    global _busy, _last_ok, _last_error, _last_error_kind
+    global _busy, _capture_started, _last_ok, _last_error, _last_error_kind
     global _last_error_category, _last_error_code
     with _lock:
         if _stopping:
             return {"ok": False, "error": "service_stopping"}
         if _busy or _codex_busy:
             return {"ok": False, "error": "capture_in_progress"}
+        _capture_started = time.monotonic()
         _busy = True
     started = time.monotonic()
     try:

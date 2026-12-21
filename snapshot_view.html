@@ -68,6 +68,12 @@
     @media (max-width:640px) { .announce-overlay { padding:12px; } .announce-head, .announce-body, .announce-foot { padding-left:16px; padding-right:16px; } .announce-notes { grid-template-columns:1fr; } .announce-foot { align-items:flex-start; flex-direction:column; } }
     button.monitor { font:inherit; cursor:pointer; }
     button.monitor.on { color:#fff; background:#4f9a4b; border-color:#3f863f; box-shadow:0 2px 8px rgba(58,120,58,.25); }
+    #autoCaptureBtn.on { position:relative; overflow:hidden; padding-bottom:9px; min-width:164px; font-variant-numeric:tabular-nums; }
+    #autoCaptureBtn.on::before,#autoCaptureBtn.on::after { content:""; position:absolute; bottom:4px; left:10%; width:80%; height:3px; border-radius:3px; background:currentColor; opacity:.28; }
+    #autoCaptureBtn.on::after { opacity:1; transform-origin:left; transform:scaleX(var(--done,0)); }
+    #autoCaptureBtn.on.running::after { width:28%; animation:mapSweep 1s ease-in-out infinite alternate; }
+    @keyframes mapSweep { from { transform:translateX(0); } to { transform:translateX(185%); } }
+    @media(prefers-reduced-motion:reduce){ #autoCaptureBtn.on.running::after {animation:none;transform:none;} }
     button.monitor:disabled { opacity:.6; cursor:wait; }
     select { border:1px solid var(--line); background:rgba(255,251,241,.95); color:var(--text); border-radius:999px; padding:6px 12px; box-shadow:0 2px 7px rgba(102,77,42,.06); }
     .check { display:flex; align-items:center; gap:5px; color:var(--muted); font-size:13px; }
@@ -536,6 +542,9 @@
           <option value="5">5 秒</option>
           <option value="10" selected>10 秒</option>
           <option value="15">15 秒</option>
+          <option value="20">20 秒</option>
+          <option value="25">25 秒</option>
+          <option value="30">30 秒</option>
         </select>
         <select id="extentSelect" title="地图视角">
           <option value="main" selected>全岛视角</option>
@@ -5177,43 +5186,67 @@ refreshMonitorStatus().then(()=>{ loadLatest(true); });
   if(!autoBtn || !autoSel) return;
   let autoOn=false;
   const autoDelay=()=>Math.max(5, Number(autoSel.value)||10)*1000;
-  function setAutoUI(on){
-    autoOn=!!on;
-    autoBtn.classList.toggle('on',autoOn);
-    autoBtn.textContent=autoOn?'停止持续抓取':'持续抓取';
+  let timerState, syncedAt;
+  function paintAuto(){
+    if(!autoOn) return;
+    const j=timerState, age=(performance.now()-syncedAt)/1000;
+    const left=Math.max(0,(j.remaining||0)-age);
+    let text='准备中', done=0;
+    if(age>4) text='等待同步';
+    else if(j.capturing) text='抓取中 '+((j.elapsed||0)+age).toFixed(1)+' 秒';
+    else if(j.phase==='startup') text='等待游戏启动';
+    else if(j.duration && left>0){
+      text=(j.phase==='retry'?'重试 ':'下次 ')+Math.ceil(left)+' 秒';
+      done=Math.max(0,1-left/j.duration);
+    } else if(!j.phase) text='已开启';
+    autoBtn.classList.toggle('running',age<=4 && !!j.capturing);
+    if(autoBtn.style.getPropertyValue('--done')!==String(done)) autoBtn.style.setProperty('--done',done);
+    const label='停止持续抓取 · '+text;
+    if(autoBtn.textContent!==label) autoBtn.textContent=label;
   }
+  function setAutoUI(j){
+    autoOn=!!j.on;
+    timerState=j; syncedAt=performance.now();
+    autoBtn.classList.toggle('on',autoOn);
+    if(autoOn) paintAuto();
+    else { autoBtn.classList.remove('running'); autoBtn.textContent='持续抓取'; }
+  }
+  setInterval(paintAuto,100);
+  let autoRevision=0;
   async function postAuto(on, interval){
     const r=await fetch('/api/auto',{method:'POST',headers:{'X-PetitPlanet-Action':'1','Content-Type':'application/json'},
       body:JSON.stringify({on:!!on, interval:Number(interval)||10})});
     const j=await r.json().catch(()=>({ok:false,error:'bad_response'}));
     if(!j.ok) throw new Error(j.error||('HTTP '+r.status));
-    setAutoUI(!!j.on);
+    setAutoUI(j);
     if(j.interval){
       const v=String(Math.round(j.interval));
       if([...autoSel.options].some(o=>o.value===v)) autoSel.value=v;
     }
     return j;
   }
-  autoBtn.addEventListener('click', async function(){
-    if(autoBtn.disabled) return;
-    autoBtn.disabled=true;
-    try{ await postAuto(!autoOn, Number(autoSel.value)||10); }
-    catch(e){ if(typeof console!=='undefined') console.warn('auto capture failed',e); }
-    finally{ autoBtn.disabled=false; }
-  });
-  const onIntervalChange=async function(){
-    try{ await postAuto(autoOn, Number(autoSel.value)||10); }catch(e){}
-  };
-  autoSel.addEventListener('change', onIntervalChange);
+  async function changeAuto(on){
+    if(autoBtn.disabled || autoSel.disabled) return;
+    ++autoRevision;
+    autoBtn.disabled=autoSel.disabled=true;
+    try{ await postAuto(on, Number(autoSel.value)||10); }
+    catch(e){ console.warn('auto capture failed',e); }
+    finally{ autoBtn.disabled=autoSel.disabled=false; }
+  }
+  autoBtn.addEventListener('click', ()=>changeAuto(!autoOn));
+  autoSel.addEventListener('change', ()=>changeAuto(autoOn));
   // The server owns the timer so a global hotkey can start/stop it even when
   // this page is closed. Poll lightly; only fetch the large state when a new
   // capture actually landed.
   async function syncAutoStatus(){
+    if(autoSel.disabled) return;
+    const revision=autoRevision;
     try{
       const r=await fetch('/api/auto/status?ts='+Date.now(), {cache:'no-store'});
       if(!r.ok) return;
       const j=await r.json();
-      setAutoUI(!!j.on);
+      if(revision!==autoRevision) return;
+      setAutoUI(j);
       if(j.interval){
         const v=String(Math.round(j.interval));
         if([...autoSel.options].some(o=>o.value===v)) autoSel.value=v;
