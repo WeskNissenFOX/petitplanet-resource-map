@@ -290,6 +290,15 @@ def _kill_active_capture_worker():
         pass
 
 
+def _worker_environment():
+    # NumPy can start a BLAS thread pool at import, even for integer scans.
+    # Limit it before each one-shot worker starts, without changing the server.
+    env = os.environ.copy()
+    for key in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+        env[key] = "1"
+    return env
+
+
 def _run_capture_worker(mode, refresh_terrain=False, timeout=900, trigger="manual"):
     """Run one PSS capture in a short-lived child process.
 
@@ -321,7 +330,8 @@ def _run_capture_worker(mode, refresh_terrain=False, timeout=900, trigger="manua
     try:
         try:
             proc = subprocess.Popen(
-                args, cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                args, cwd=HERE, env=_worker_environment(),
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 text=True, encoding="utf-8", errors="replace",
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             event["job_assigned"] = _assign_capture_job(proc)
