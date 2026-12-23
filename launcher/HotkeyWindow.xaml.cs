@@ -15,7 +15,19 @@ namespace ResourceMapLauncher
             WindowFrame.AddRoundedFrame(this, Root, "E_DCC9A7");
             CaptureBox.Text = current.capture ?? "";
             AutoBox.Text = current.toggleAuto ?? "";
-            Result = new HotkeySettings { capture = CaptureBox.Text, toggleAuto = AutoBox.Text };
+            OverlayToggleBox.Text = current.toggleOverlay ?? "";
+            OverlayLockBox.Text = current.toggleOverlayLock ?? "";
+            OverlayModeBox.Text = current.toggleOverlayMode ?? "";
+            OverlayStyleBox.Text = current.cycleOverlayStyle ?? "";
+            Result = new HotkeySettings
+            {
+                capture = CaptureBox.Text,
+                toggleAuto = AutoBox.Text,
+                toggleOverlay = OverlayToggleBox.Text,
+                toggleOverlayLock = OverlayLockBox.Text,
+                toggleOverlayMode = OverlayModeBox.Text,
+                cycleOverlayStyle = OverlayStyleBox.Text
+            };
         }
 
         private void HotkeyBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -33,6 +45,18 @@ namespace ResourceMapLauncher
 
         private void AutoBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
             Record(AutoBox, e);
+
+        private void OverlayToggleBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
+            Record(OverlayToggleBox, e);
+
+        private void OverlayLockBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
+            Record(OverlayLockBox, e);
+
+        private void OverlayModeBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
+            Record(OverlayModeBox, e);
+
+        private void OverlayStyleBox_PreviewKeyDown(object sender, KeyEventArgs e) =>
+            Record(OverlayStyleBox, e);
 
         private void Record(TextBox box, KeyEventArgs e)
         {
@@ -87,35 +111,72 @@ namespace ResourceMapLauncher
             AutoBox.Focus();
         }
 
+        private void ClearOverlayToggle_Click(object sender, RoutedEventArgs e)
+        {
+            OverlayToggleBox.Text = "";
+            OverlayToggleBox.Focus();
+        }
+
+        private void ClearOverlayLock_Click(object sender, RoutedEventArgs e)
+        {
+            OverlayLockBox.Text = "";
+            OverlayLockBox.Focus();
+        }
+
+        private void ClearOverlayMode_Click(object sender, RoutedEventArgs e)
+        {
+            OverlayModeBox.Text = "";
+            OverlayModeBox.Focus();
+        }
+
+        private void ClearOverlayStyle_Click(object sender, RoutedEventArgs e)
+        {
+            OverlayStyleBox.Text = "";
+            OverlayStyleBox.Focus();
+        }
+
+        private bool TryValidateBox(TextBox box, string label, out string normalized)
+        {
+            normalized = box.Text.Trim();
+            if (string.IsNullOrEmpty(normalized)) return true;
+            if (!HotkeyUtil.TryParse(normalized, out _, out _, out var parsed))
+            {
+                Hint.Text = "“" + label + "”的快捷键格式不正确。";
+                return false;
+            }
+            normalized = parsed;
+            return true;
+        }
+
         private void Save_Click(object sender, RoutedEventArgs e)
         {
-            var capture = CaptureBox.Text.Trim();
-            var auto = AutoBox.Text.Trim();
-            if (!string.IsNullOrEmpty(capture))
+            if (!TryValidateBox(CaptureBox, "抓取一次", out var capture)) return;
+            if (!TryValidateBox(AutoBox, "持续抓取", out var auto)) return;
+            if (!TryValidateBox(OverlayToggleBox, "显示/隐藏遮罩层", out var ovToggle)) return;
+            if (!TryValidateBox(OverlayLockBox, "锁定/解锁鼠标穿透", out var ovLock)) return;
+            if (!TryValidateBox(OverlayModeBox, "切换全屏/小地图", out var ovMode)) return;
+            if (!TryValidateBox(OverlayStyleBox, "切换遮罩透明样式", out var ovStyle)) return;
+
+            var used = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            foreach (var v in new[] { capture, auto, ovToggle, ovLock, ovMode, ovStyle })
             {
-                if (!HotkeyUtil.TryParse(capture, out _, out _, out var captureNormalized))
+                if (string.IsNullOrEmpty(v)) continue;
+                if (!used.Add(v))
                 {
-                    Hint.Text = "“抓取一次”的快捷键格式不正确。";
+                    Hint.Text = "存在重复快捷键（" + v + "），请为每个功能设置不同的组合键。";
                     return;
                 }
-                capture = captureNormalized;
             }
-            if (!string.IsNullOrEmpty(auto))
+
+            Result = new HotkeySettings
             {
-                if (!HotkeyUtil.TryParse(auto, out _, out _, out var autoNormalized))
-                {
-                    Hint.Text = "“持续抓取”的快捷键格式不正确。";
-                    return;
-                }
-                auto = autoNormalized;
-            }
-            if (!string.IsNullOrEmpty(capture) && !string.IsNullOrEmpty(auto) &&
-                string.Equals(capture, auto, System.StringComparison.OrdinalIgnoreCase))
-            {
-                Hint.Text = "两个功能不能使用同一个快捷键。";
-                return;
-            }
-            Result = new HotkeySettings { capture = capture, toggleAuto = auto };
+                capture = capture,
+                toggleAuto = auto,
+                toggleOverlay = ovToggle,
+                toggleOverlayLock = ovLock,
+                toggleOverlayMode = ovMode,
+                cycleOverlayStyle = ovStyle
+            };
             DialogResult = true;
             Close();
         }

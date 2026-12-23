@@ -10,6 +10,10 @@ namespace ResourceMapLauncher
     {
         [DataMember(Name = "capture")] public string capture { get; set; } = "Ctrl+Shift+F8";
         [DataMember(Name = "toggleAuto")] public string toggleAuto { get; set; } = "Ctrl+Shift+F9";
+        [DataMember(Name = "toggleOverlay")] public string? toggleOverlay { get; set; } = "Alt+M";
+        [DataMember(Name = "toggleOverlayLock")] public string? toggleOverlayLock { get; set; } = "Alt+L";
+        [DataMember(Name = "toggleOverlayMode")] public string? toggleOverlayMode { get; set; } = "Alt+N";
+        [DataMember(Name = "cycleOverlayStyle")] public string? cycleOverlayStyle { get; set; } = "Alt+B";
     }
 
     public static class HotkeyUtil

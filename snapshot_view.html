@@ -339,6 +339,270 @@
     html[data-theme="dark"] .tip.card,
     html[data-theme="dark"] .rainbow-banner { box-shadow:none !important; }
     html[data-theme="dark"] .map-compass { filter:none !important; }
+
+    /* ---------- Transparent Game Overlay Mode (?overlay=1) ---------- */
+    :root { --overlay-map-opacity:0.62; --overlay-marker-opacity:0.92; }
+    html.overlay-mode,
+    html.overlay-mode body,
+    html.overlay-mode .shell,
+    html.overlay-mode .content,
+    html.overlay-mode .map-card,
+    html.overlay-mode .map-stage {
+      background:transparent !important;
+      background-image:none !important;
+    }
+    html.overlay-mode .head,
+    html.overlay-mode .bottom-bar,
+    html.overlay-mode .compass-hint,
+    html.overlay-mode .view-unlock,
+    html.overlay-mode #announcement { display:none !important; }
+
+    html.overlay-mode #terrain,
+    html.overlay-mode #terrain3d,
+    html.overlay-mode #models2d,
+    html.overlay-mode #models3d { opacity:var(--overlay-map-opacity); }
+    html.overlay-mode #entities,
+    html.overlay-mode #map { opacity:var(--overlay-marker-opacity); }
+
+    html.overlay-mode.overlay-style-markers #terrain,
+    html.overlay-mode.overlay-style-markers #terrain3d,
+    html.overlay-mode.overlay-style-markers #models2d,
+    html.overlay-mode.overlay-style-markers #models3d { opacity:0 !important; visibility:hidden !important; }
+
+    html.overlay-mode:not(.overlay-show-compass) .map-compass { display:none !important; }
+    html.overlay-mode .map-compass { left:14px; top:148px; width:64px; height:64px; opacity:.86; }
+    html.overlay-mode.overlay-minimap .map-compass { width:46px; height:46px; left:10px; top:10px; }
+    html.overlay-mode.overlay-minimap.overlay-unlocked .map-compass { top:46px; }
+
+    html.overlay-mode:not(.overlay-show-notices) .notice-panel { display:none !important; }
+    html.overlay-mode.overlay-locked .notice-panel { bottom:134px; right:14px; opacity:var(--overlay-marker-opacity); }
+    html.overlay-mode.overlay-unlocked.overlay-show-sidebar .notice-panel { right:336px; bottom:72px; opacity:var(--overlay-marker-opacity); }
+    html.overlay-mode:not(.overlay-show-rainbow) .rainbow-banner { display:none !important; }
+    html.overlay-mode .rainbow-banner { top:16px; }
+    html.overlay-mode.overlay-unlocked .rainbow-banner { top:16px; }
+
+    /* Bottom-right interactive filter & info panel in unlocked overlay mode (same full UI as web,
+       sharing opacity with creature markers). */
+    html.overlay-mode aside {
+      display:none !important;
+      top:auto; right:14px; bottom:72px; max-height:calc(100vh - 96px); width:312px; z-index:72;
+      opacity:var(--overlay-marker-opacity);
+      scrollbar-width:thin;
+      scrollbar-color:rgba(180,158,120,.45) transparent;
+    }
+    html.overlay-mode.overlay-minimap aside {
+      right:8px; bottom:8px; max-height:calc(100vh - 54px); width:min(304px, calc(100vw - 16px));
+    }
+    html.overlay-mode.overlay-unlocked.overlay-show-sidebar aside { display:grid !important; }
+    html.overlay-mode.overlay-locked .tip,
+    html.overlay-mode.overlay-locked #pin { display:none !important; }
+
+    /* Focus-metric quick strip inside the full .bio-card (overlay mode only) */
+    .ov-bio-quick { display:none; }
+    html.overlay-mode .ov-bio-quick {
+      display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px;
+      margin:0 0 9px;
+    }
+    .ov-bq-chip {
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+      padding:5px 2px; border-radius:11px;
+      border:1px solid #e6d4af; background:#fff7e4; color:#5b462d;
+      cursor:pointer; font:600 10px/1.2 "Microsoft YaHei UI",system-ui,sans-serif;
+    }
+    .ov-bq-chip:hover { background:#f5e8c9; border-color:#d8c08e; }
+    .ov-bq-chip:focus-visible { outline:2px solid #6f9550; outline-offset:1px; }
+    .ov-bq-chip[aria-pressed="true"] { background:#6f9550; border-color:#54763a; color:#fffdf5; }
+    .ov-bq-chip.is-rainbow:not(.is-zero) {
+      border-color:#d58ce8;
+      background:linear-gradient(135deg, rgba(255,246,253,.96) 0%, rgba(242,247,255,.96) 100%);
+    }
+    .ov-bq-chip.is-rainbow:not(.is-zero)[aria-pressed="true"] {
+      background:#8d49b8; border-color:#6f3494; color:#fff;
+    }
+    .ov-bq-chip .ov-bq-val { font-size:13.5px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.15; }
+    .ov-bq-chip .ov-bq-lbl { font-size:9.5px; opacity:.88; display:inline-flex; align-items:center; gap:2px; white-space:nowrap; }
+    .ov-bq-dot { width:6px; height:6px; border-radius:50%; flex:0 0 auto; }
+    .ov-bq-dot.coast { background:#e68a46; }
+    .ov-bq-dot.star3 { background:#eab308; }
+    .ov-bq-dot.gold { background:#d49a1a; }
+    .ov-bq-dot.rainbow { background:conic-gradient(from 20deg,#ffd46b,#ff82cf,#89bfff,#8cf0ba,#ffd46b); }
+    .ov-bq-dot.uncollected { background:#d9483b; }
+    .ov-bq-chip.is-zero .ov-bq-val { opacity:.42; }
+    html[data-theme="dark"] .ov-bq-chip { background:#18363f; border-color:#315866; color:#dcebed; }
+    html[data-theme="dark"] .ov-bq-chip:hover { background:#224c57; border-color:#4c7b88; }
+    html[data-theme="dark"] .ov-bq-chip[aria-pressed="true"] { background:#4d8c61; border-color:#6bb07e; color:#f4fff4; }
+    html[data-theme="dark"] .ov-bq-chip.is-rainbow:not(.is-zero) {
+      border-color:#b678d9;
+      background:linear-gradient(135deg, rgba(46,32,68,.95) 0%, rgba(25,46,66,.95) 100%);
+    }
+    html[data-theme="dark"] .ov-bq-chip.is-rainbow:not(.is-zero)[aria-pressed="true"] {
+      background:#8d49b8; border-color:#d49cf0; color:#fff;
+    }
+
+    /* Minimal compact bottom-right filter HUD in locked (click-through) state,
+       also shown as a compact pill when sidebar is collapsed while unlocked. */
+    .overlay-bio-mini {
+      position:fixed; right:14px; bottom:28px; z-index:86;
+      display:none; grid-template-columns:repeat(2, minmax(74px, auto)); gap:4px 7px;
+      padding:7px 10px; border-radius:13px;
+      border:1px solid rgba(255,255,255,.22);
+      background:rgba(13,26,33,.66); color:#f3f8f9;
+      box-shadow:0 6px 18px rgba(0,0,0,.28);
+      backdrop-filter:blur(6px);
+      font:600 11px/1.25 "Microsoft YaHei UI",system-ui,sans-serif;
+      text-shadow:0 1px 2px rgba(0,0,0,.55);
+      opacity:var(--overlay-marker-opacity);
+      user-select:none;
+    }
+    html.overlay-mode.overlay-minimap .overlay-bio-mini {
+      right:8px; bottom:8px; padding:5px 8px; gap:3px 6px; border-radius:11px;
+      grid-template-columns:repeat(2, minmax(66px, auto)); font-size:10.5px;
+    }
+    html.overlay-mode.overlay-locked .overlay-bio-mini { display:grid; pointer-events:none; }
+    html.overlay-mode.overlay-unlocked:not(.overlay-show-sidebar) .overlay-bio-mini {
+      display:grid; pointer-events:auto; cursor:pointer;
+      border-color:rgba(240,207,130,.72);
+    }
+    .ov-bm-item {
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      padding:2px 6px; border-radius:7px;
+      border:1px solid transparent;
+      background:rgba(255,255,255,.06);
+    }
+    .ov-bm-item.is-active {
+      border-color:rgba(138,214,126,.85);
+      background:rgba(88,162,96,.30);
+    }
+    .ov-bm-item.is-zero { opacity:.55; }
+    .ov-bm-name { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; color:rgba(235,245,247,.90); }
+    .ov-bm-val { font-weight:800; font-size:12.5px; font-variant-numeric:tabular-nums; color:#ffffff; }
+    .ov-bm-item.k-coast:not(.is-zero) .ov-bm-val { color:#ffbe85; }
+    .ov-bm-item.k-star3:not(.is-zero) .ov-bm-val { color:#ffe07a; }
+    .ov-bm-item.k-gold:not(.is-zero) .ov-bm-val { color:#ffd44d; }
+    .ov-bm-item.k-uncollected:not(.is-zero) .ov-bm-val { color:#ff968a; }
+    .ov-bm-item.k-rainbow { grid-column:1 / -1; }
+    .ov-bm-item.k-rainbow:not(.is-zero) {
+      border-color:rgba(232,155,248,.85);
+      background:linear-gradient(90deg, rgba(255,154,213,.26) 0%, rgba(169,200,255,.24) 52%, rgba(168,240,196,.24) 100%);
+      box-shadow:0 0 10px rgba(214,132,245,.28);
+    }
+    .ov-bm-item.k-rainbow:not(.is-zero) .ov-bm-val { color:#ffd6ff; }
+    .ov-bm-rainbow-hint {
+      margin-left:4px; max-width:96px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+      font-size:10.5px; font-weight:700; color:#ffe6ff;
+    }
+
+    /* Minimap subtle frame */
+    html.overlay-mode.overlay-minimap .map-stage {
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.22);
+      box-shadow:inset 0 0 0 1px rgba(10,20,25,.28);
+    }
+    html.overlay-mode.overlay-minimap.overlay-unlocked .map-stage {
+      border:2px solid rgba(240,207,130,.85);
+      box-shadow:inset 0 0 0 1px rgba(45,32,16,.45);
+    }
+    html.overlay-mode.overlay-fullscreen.overlay-unlocked .map-stage {
+      box-shadow:inset 0 0 0 2px rgba(240,207,130,.68);
+    }
+
+    /* Overlay interactive toolbar: bottom-centered in fullscreen (zero top HUD collision),
+       compact top bar + expandable drawer in minimap mode so the map stays 90% visible. */
+    .overlay-bar {
+      position:fixed; bottom:18px; left:50%; transform:translateX(-50%); z-index:90;
+      display:none; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px 7px;
+      max-width:calc(100vw - 28px); padding:6px 10px;
+      border-radius:16px; border:1px solid rgba(232,212,174,.90);
+      background:rgba(255,250,238,.95); color:#4a3521;
+      box-shadow:0 10px 30px rgba(34,24,12,.28);
+      backdrop-filter:blur(8px);
+      font-size:11.5px; user-select:none;
+    }
+    html[data-theme="dark"] .overlay-bar {
+      background:rgba(13,34,42,.95); color:#e7f1f2; border-color:rgba(66,112,126,.85);
+      box-shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+    html.overlay-mode.overlay-unlocked .overlay-bar { display:flex; }
+    html.overlay-mode.overlay-minimap .overlay-bar {
+      top:6px; bottom:auto; left:6px; right:6px; transform:none; max-width:none;
+      padding:4px 6px; border-radius:11px; gap:4px; justify-content:space-between;
+    }
+    .ov-btn.ov-mini-toggle { display:none; }
+    html.overlay-mode.overlay-minimap .ov-btn.ov-mini-toggle { display:inline-flex; }
+    html.overlay-mode.overlay-minimap .ov-extra { display:none !important; }
+    html.overlay-mode.overlay-minimap.overlay-mini-expanded .ov-extra { display:inline-flex !important; }
+    html.overlay-mode.overlay-minimap.overlay-mini-expanded .overlay-bar { justify-content:flex-start; padding:6px 7px; gap:5px 6px; }
+    html.overlay-mode.overlay-minimap .overlay-bar [role="separator"] { display:none; }
+    .overlay-bar [role="group"] { display:inline-flex; align-items:center; gap:3px; flex-wrap:wrap; }
+    .overlay-bar [role="separator"] {
+      width:1px; height:18px; border-inline-start:1px solid rgba(139,119,92,.32);
+      flex:0 0 auto; margin:0 1px;
+    }
+    html[data-theme="dark"] .overlay-bar [role="separator"] { border-inline-start-color:rgba(157,182,186,.32); }
+    .ov-btn {
+      min-inline-size:24px; min-block-size:24px; padding:3px 7px;
+      border-radius:8px; border:1px solid rgba(214,190,148,.85);
+      background:rgba(255,253,247,.95); color:inherit;
+      font:600 11px/1.2 "Microsoft YaHei UI",system-ui,sans-serif;
+      cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:3px;
+    }
+    .ov-btn:focus-visible { outline:2px solid #6f9550; outline-offset:2px; }
+    .ov-btn[aria-pressed="true"] {
+      background:#6f9550; border-color:#54763a; color:#fffdf5;
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);
+    }
+    .ov-btn.ov-lock { background:#35694b; border-color:#264f37; color:#fffdf5; }
+    .ov-btn.ov-close { color:#a13d2e; border-color:rgba(225,168,154,.9); }
+    .ov-btn.ov-drag { cursor:grab; background:rgba(241,229,206,.9); display:none; }
+    html.overlay-mode.overlay-minimap .ov-btn.ov-drag { display:inline-flex; }
+    .ov-btn.ov-drag:active { cursor:grabbing; }
+    .ov-btn[aria-disabled="true"] { opacity:.48; cursor:wait; }
+    html[data-theme="dark"] .ov-btn { background:rgba(22,52,62,.95); border-color:rgba(66,112,126,.8); color:#e1edef; }
+    html[data-theme="dark"] .ov-btn[aria-pressed="true"] { background:#4c8a61; border-color:#72b687; color:#f4fff4; }
+    html[data-theme="dark"] .ov-btn.ov-lock { background:#2d7152; border-color:#539f7c; color:#f4fff4; }
+    html[data-theme="dark"] .ov-btn.ov-close { color:#ffb3a4; border-color:rgba(150,76,65,.85); }
+    html[data-theme="dark"] .ov-btn.ov-drag { background:rgba(29,68,80,.95); }
+    @media (hover:hover) {
+      .ov-btn:hover { filter:brightness(.96); }
+      html[data-theme="dark"] .ov-btn:hover { filter:brightness(1.12); }
+    }
+    .ov-slider-wrap { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; color:var(--muted); padding:0 2px; }
+    .ov-slider-wrap input[type="range"] { width:62px; accent-color:#6f9550; cursor:pointer; }
+    .ov-slider-val { min-width:30px; text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--text); }
+
+    /* Subtle non-interactive locked HUD badge (bottom-center avoids Q/C/Enter & UID) */
+    .overlay-locked-badge {
+      position:fixed; left:50%; bottom:12px; transform:translateX(-50%); z-index:85;
+      display:none; align-items:center; gap:6px; pointer-events:none; white-space:nowrap;
+      padding:4px 11px; border-radius:999px;
+      border:1px solid rgba(255,255,255,.22);
+      background:rgba(15,28,34,.56); color:rgba(246,250,251,.94);
+      font:600 11px/1.3 "Microsoft YaHei UI",system-ui,sans-serif;
+      text-shadow:0 1px 2px rgba(0,0,0,.55);
+    }
+    html.overlay-mode.overlay-locked.overlay-show-badge .overlay-locked-badge { display:inline-flex; }
+    html.overlay-mode.overlay-minimap .overlay-locked-badge { bottom:8px; font-size:10px; padding:3px 8px; }
+    .ov-dot { width:7px; height:7px; border-radius:50%; background:#75c46b; flex:0 0 auto; }
+    .ov-dot.busy { background:#f0be4f; }
+
+    /* Native resize grips for minimap mode when unlocked */
+    .ov-resize-layer { position:fixed; inset:0; z-index:95; pointer-events:none; display:none; }
+    html.overlay-mode.overlay-minimap.overlay-unlocked .ov-resize-layer { display:block; }
+    .ov-rh { position:absolute; pointer-events:auto; }
+    .ov-rh.n  { top:0; left:12px; right:12px; height:7px; cursor:ns-resize; }
+    .ov-rh.s  { bottom:0; left:12px; right:12px; height:7px; cursor:ns-resize; }
+    .ov-rh.w  { left:0; top:12px; bottom:12px; width:7px; cursor:ew-resize; }
+    .ov-rh.e  { right:0; top:12px; bottom:12px; width:7px; cursor:ew-resize; }
+    .ov-rh.nw { top:0; left:0; width:14px; height:14px; cursor:nwse-resize; }
+    .ov-rh.ne { top:0; right:0; width:14px; height:14px; cursor:nesw-resize; }
+    .ov-rh.sw { bottom:0; left:0; width:14px; height:14px; cursor:nesw-resize; }
+    .ov-rh.se { bottom:0; right:0; width:16px; height:16px; cursor:nwse-resize; }
+    .ov-rh.se::after {
+      content:""; position:absolute; right:4px; bottom:4px; width:8px; height:8px;
+      border-right:2px solid rgba(240,207,130,.92); border-bottom:2px solid rgba(240,207,130,.92);
+      border-bottom-right-radius:2px;
+    }
+    .sr-only-live { position:fixed; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   </style>
 </head>
 <body>
@@ -572,6 +836,7 @@
       <aside>
         <section class="card bio-card">
           <h2><svg class="h-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-creature"/></svg>生物 <small>点选筛选</small><button type="button" id="bioReset" class="legend-reset" title="重置生物筛选">重置</button></h2>
+          <div id="overlayBioQuick" class="ov-bio-quick" aria-label="重点生物统计与快速筛选"></div>
           <div class="bio-row"><span class="bio-label">类型</span><div id="bioTypes" class="bio-chips"></div></div>
           <div class="bio-row"><span class="bio-label">星级</span><div id="bioStars" class="bio-chips"></div></div>
           <div class="bio-row"><span class="bio-label">品质</span><div id="bioQualities" class="bio-chips"></div></div>
@@ -636,6 +901,72 @@
   </main>
   <div id="tip" class="tip hidden"></div>
   <div id="pin" class="tip card hidden"></div>
+
+  <div id="overlayBar" class="overlay-bar" role="toolbar" focusgroup="toolbar wrap" aria-label="地图遮罩控制栏">
+    <div role="group" aria-label="小地图快捷控制">
+      <button type="button" id="ovDragBtn" class="ov-btn ov-drag" aria-label="拖动小地图窗口" title="按住拖动移动小地图位置">⠿ 移动</button>
+      <button type="button" id="ovModeFull" class="ov-btn" aria-pressed="true" title="铺满游戏窗口全屏遮罩">全屏</button>
+      <button type="button" id="ovModeMini" class="ov-btn ov-extra" aria-pressed="false" title="可移动和缩放的悬浮小地图">小地图</button>
+      <button type="button" id="ovMiniMoreBtn" class="ov-btn ov-mini-toggle" aria-pressed="false" title="展开或收起透明度和视角设置">设置 ▾</button>
+    </div>
+    <span role="separator" aria-orientation="vertical"></span>
+    <div role="group" class="ov-extra" aria-label="透明样式">
+      <button type="button" id="ovStyleIsland" class="ov-btn" aria-pressed="true" title="隐藏海面与外围空地，只把岛屿与标识浮在游戏画面上">透明海面</button>
+      <button type="button" id="ovStyleFull" class="ov-btn" aria-pressed="false" title="保留完整地图与底色">完整底色</button>
+      <button type="button" id="ovStyleMarkers" class="ov-btn" aria-pressed="false" title="隐藏地形，只浮现资源、生物与玩家标识">纯标识</button>
+    </div>
+    <span role="separator" aria-orientation="vertical"></span>
+    <div role="group" class="ov-extra" aria-label="地图视角">
+      <button type="button" id="ovPlanBtn" class="ov-btn" aria-pressed="true" title="切换平面顶视图 / 3D 全岛视角">平面</button>
+      <button type="button" id="ovFollowBtn" class="ov-btn" aria-pressed="false" title="每次抓取刷新时自动居中到玩家位置">跟随玩家</button>
+      <button type="button" id="ovResetBtn" class="ov-btn" title="重置地图视角与缩放">重置</button>
+    </div>
+    <span role="separator" aria-orientation="vertical"></span>
+    <div role="group" class="ov-extra" aria-label="透明度调节">
+      <label class="ov-slider-wrap" title="调整地形与 3D 模型透明度">
+        <span>地图</span>
+        <input type="range" id="ovMapOpacity" min="15" max="100" step="1" value="62" aria-label="地图不透明度百分比">
+        <span id="ovMapOpacityVal" class="ov-slider-val">62%</span>
+      </label>
+      <label class="ov-slider-wrap" title="调整生物、矿物与玩家标识透明度">
+        <span>标识</span>
+        <input type="range" id="ovMarkerOpacity" min="30" max="100" step="1" value="92" aria-label="标识不透明度百分比">
+        <span id="ovMarkerOpacityVal" class="ov-slider-val">92%</span>
+      </label>
+    </div>
+    <span role="separator" aria-orientation="vertical"></span>
+    <div role="group" aria-label="操作与显示">
+      <button type="button" id="ovCaptureBtn" class="ov-btn" title="立即执行一次快照抓取">抓取</button>
+      <button type="button" id="ovFilterBtn" class="ov-btn ov-extra" aria-pressed="false" title="展开/收起生物与图例筛选面板">筛选</button>
+      <button type="button" id="ovCompassBtn" class="ov-btn ov-extra" aria-pressed="false" title="显示/隐藏罗盘">罗盘</button>
+      <button type="button" id="ovNoticeBtn" class="ov-btn ov-extra" aria-pressed="false" title="显示/隐藏右下角未解锁通告">通告</button>
+      <button type="button" id="ovBadgeBtn" class="ov-btn ov-extra" aria-pressed="true" title="锁定时是否在底部显示快捷键提示条">提示条</button>
+      <button type="button" id="ovLockBtn" class="ov-btn ov-lock" title="锁定为鼠标穿透模式并回到游戏操作">穿透锁定</button>
+      <button type="button" id="ovCloseBtn" class="ov-btn ov-close" aria-label="隐藏遮罩层" title="隐藏遮罩层">×</button>
+    </div>
+  </div>
+  <div id="overlayLockedBadge" class="overlay-locked-badge" aria-hidden="true">
+    <span id="ovStatusDot" class="ov-dot"></span>
+    <span id="ovLockedText">遮罩穿透中 · Alt+L 解锁 · Alt+M 隐藏</span>
+  </div>
+  <div id="overlayBioMini" class="overlay-bio-mini" title="点击展开完整生物与图例筛选面板" aria-label="重点生物统计">
+    <div class="ov-bm-item k-coast is-zero" data-ov-bio="coast"><span class="ov-bm-name"><i class="ov-bq-dot coast"></i>海岸</span><span class="ov-bm-val" id="ovMiniCoast">0</span></div>
+    <div class="ov-bm-item k-star3 is-zero" data-ov-bio="star3"><span class="ov-bm-name"><i class="ov-bq-dot star3"></i>三星</span><span class="ov-bm-val" id="ovMiniStar3">0</span></div>
+    <div class="ov-bm-item k-gold is-zero" data-ov-bio="gold"><span class="ov-bm-name"><i class="ov-bq-dot gold"></i>金色</span><span class="ov-bm-val" id="ovMiniGold">0</span></div>
+    <div class="ov-bm-item k-uncollected is-zero" data-ov-bio="uncollected"><span class="ov-bm-name"><i class="ov-bq-dot uncollected"></i>未解锁</span><span class="ov-bm-val" id="ovMiniUncollected">0</span></div>
+    <div class="ov-bm-item k-rainbow is-zero" data-ov-bio="rainbow"><span class="ov-bm-name"><i class="ov-bq-dot rainbow"></i>炫彩<span class="ov-bm-rainbow-hint" id="ovMiniRainbowHint"></span></span><span class="ov-bm-val" id="ovMiniRainbow">0</span></div>
+  </div>
+  <div id="overlayResizeHandles" class="ov-resize-layer" aria-hidden="true">
+    <div class="ov-rh n" data-resize="n"></div>
+    <div class="ov-rh s" data-resize="s"></div>
+    <div class="ov-rh w" data-resize="w"></div>
+    <div class="ov-rh e" data-resize="e"></div>
+    <div class="ov-rh nw" data-resize="nw"></div>
+    <div class="ov-rh ne" data-resize="ne"></div>
+    <div class="ov-rh sw" data-resize="sw"></div>
+    <div class="ov-rh se" data-resize="se"></div>
+  </div>
+  <p id="overlayLiveStatus" class="sr-only-live" role="status" aria-live="polite"></p>
 
   <div id="announcement" class="announce-overlay" role="dialog" aria-modal="true" aria-labelledby="announceTitle">
     <div class="announce-card">
@@ -714,6 +1045,49 @@ let theme = "light";
 try { theme = localStorage.getItem("pp-theme") === "dark" ? "dark" : "light"; } catch(_) {}
 document.documentElement.dataset.theme = theme;
 function isDarkTheme(){ return theme === "dark"; }
+const _urlInitParams = new URLSearchParams(location.search);
+const IS_OVERLAY = _urlInitParams.get("overlay") === "1";
+const overlayState = {
+  enabled: IS_OVERLAY,
+  mode: _urlInitParams.get("mode") === "minimap" ? "minimap" : "fullscreen",
+  style: ["island","full","markers"].includes(_urlInitParams.get("style")) ? _urlInitParams.get("style") : "island",
+  mapOpacity: 0.62,
+  markerOpacity: 0.92,
+  extent: _urlInitParams.get("extent") === "main" ? "main" : "plan",
+  followPlayer: false,
+  showCompass: false,
+  showNotices: false,
+  showRainbow: true,
+  showHudBadge: true,
+  showSidebar: _urlInitParams.get("mode") !== "minimap",
+  miniExpanded: false,
+  camCustomized: false,
+  hasFittedOnce: false,
+  locked: _urlInitParams.get("locked") === "1",
+  capturing: false,
+  hotkeys: { toggle:"Alt+M", lock:"Alt+L", mode:"Alt+N", style:"Alt+B" }
+};
+function syncOverlayDomClasses(){
+  const root = document.documentElement;
+  if(!IS_OVERLAY){ root.classList.remove("overlay-mode"); return; }
+  root.classList.add("overlay-mode");
+  root.classList.toggle("overlay-fullscreen", overlayState.mode !== "minimap");
+  root.classList.toggle("overlay-minimap", overlayState.mode === "minimap");
+  root.classList.toggle("overlay-style-island", overlayState.style === "island");
+  root.classList.toggle("overlay-style-full", overlayState.style === "full");
+  root.classList.toggle("overlay-style-markers", overlayState.style === "markers");
+  root.classList.toggle("overlay-locked", !!overlayState.locked);
+  root.classList.toggle("overlay-unlocked", !overlayState.locked);
+  root.classList.toggle("overlay-show-compass", !!overlayState.showCompass);
+  root.classList.toggle("overlay-show-notices", !!overlayState.showNotices);
+  root.classList.toggle("overlay-show-rainbow", !!overlayState.showRainbow);
+  root.classList.toggle("overlay-show-badge", !!overlayState.showHudBadge);
+  root.classList.toggle("overlay-show-sidebar", !!overlayState.showSidebar);
+  root.classList.toggle("overlay-mini-expanded", !!overlayState.miniExpanded);
+  root.style.setProperty("--overlay-map-opacity", String(overlayState.mapOpacity));
+  root.style.setProperty("--overlay-marker-opacity", String(overlayState.markerOpacity));
+}
+if(IS_OVERLAY) syncOverlayDomClasses();
 const HIDDEN_BY_DEFAULT = new Set(["unknown","mesh","scene","other"]);
 // These scene/unknown buckets are removed from the legend and map entirely.
 const IGNORED_KINDS = new Set(["unknown","mesh","scene","other"]);
@@ -1825,6 +2199,12 @@ function modelDecalMaterial(key){
 function renderModels3D(instances){
   if(!models3D || !models3D.ready || !VW || !VH || !window.THREE) return;
   const {renderer,scene,camera,material}=models3D;
+  if(IS_OVERLAY && overlayState.style === "markers"){
+    const sizeKey=VW+"|"+VH+"|"+DPR;
+    if(models3D.sizeKey!==sizeKey){ renderer.setPixelRatio(DPR); renderer.setSize(VW,VH,false); models3D.sizeKey=sizeKey; }
+    renderer.clear();
+    return;
+  }
   const planMode=isPlanMode();
   // Near-90° free view has the same coplanar z-fighting as plan view (the
   // plaza layers, crop/soil models and terrain depth overlays nearly overlap).
@@ -1946,7 +2326,7 @@ function renderModels3D(instances){
     sc.left=-r; sc.right=r; sc.top=r; sc.bottom=-r; sc.near=.5; sc.far=r*4+maxH*2; sc.updateProjectionMatrix();
   }
   if(models3D.shadowCatcher) models3D.shadowCatcher.visible=!nearTop;
-  if(models3D.seaShadow) models3D.seaShadow.visible=!nearTop;
+  if(models3D.seaShadow) models3D.seaShadow.visible=!nearTop && (!IS_OVERLAY || overlayState.style==="full");
   if(models3D.terrainMesh) models3D.terrainMesh.visible=!nearTop;
   if(models3D.stoneMesh) models3D.stoneMesh.visible=!nearTop;
   if(models3D.grassMesh) models3D.grassMesh.visible=!nearTop;
@@ -2399,10 +2779,37 @@ function decodeTerrain(meta){
   }
   terrainCells = [];
   terrainSortedYaw = null;
+  // On star-sea islets (no Sea=2 cells, surrounded by a Chasm=5 border),
+  // outer empty padding cells are stored as (type=0, height=0). Flood-fill
+  // from the grid perimeter so overlay "transparent sea" mode strips the
+  // square void padding while keeping the true island silhouette intact.
+  let voidMask = null;
+  let hasSea = false, hasChasm = false;
+  for(let k=0;k<w*h;k++){ if(types[k]===2) hasSea=true; else if(types[k]===5) hasChasm=true; }
+  if(!hasSea && hasChasm){
+    voidMask = new Uint8Array(w*h);
+    const q = [];
+    const pushVoid=(ii,jj)=>{
+      const idx=jj*w+ii;
+      if(!voidMask[idx] && types[idx]===0 && heights[idx]===0){ voidMask[idx]=1; q.push(ii,jj); }
+    };
+    for(let i=0;i<w;i++){ pushVoid(i,0); pushVoid(i,h-1); }
+    for(let j=0;j<h;j++){ pushVoid(0,j); pushVoid(w-1,j); }
+    for(let head=0; head<q.length; head+=2){
+      const ci=q[head], cj=q[head+1];
+      if(ci>0) pushVoid(ci-1,cj);
+      if(ci+1<w) pushVoid(ci+1,cj);
+      if(cj>0) pushVoid(ci,cj-1);
+      if(cj+1<h) pushVoid(ci,cj+1);
+    }
+  }
+  window.__terrainVoidMask = voidMask ? {x0,y0,w,h,data:voidMask} : null;
   let maxHeight=0;
   for(let j=0;j<h;j++) for(let i=0;i<w;i++){
-    const t=types[j*w+i]; if(t===2) continue;
-    const lv=heights[j*w+i];
+    const idx=j*w+i;
+    const t=types[idx]; if(t===2) continue;
+    const lv=heights[idx];
+    const isVoid=!!(voidMask && voidMask[idx]);
     if(lv>maxHeight) maxHeight=lv;
     const pm=true;
     const color = t===0
@@ -2422,7 +2829,7 @@ function decodeTerrain(meta){
     const mi=materialGrid ? (j*w+i)*2 : -1;
     const material=mi>=0 ? materialGrid.data[mi] : 0;
     const materialVariant=mi>=0 ? materialGrid.data[mi+1] : 0;
-    terrainCells.push({x:x0+i, y:y0+j, t, lv, h, color, material, materialVariant, pmTop:color, pmSides, sx, sz});
+    terrainCells.push({x:x0+i, y:y0+j, t, lv, h, color, material, materialVariant, pmTop:color, pmSides, sx, sz, isVoid});
   }
   // Cache all camera-independent neighbor/wall data once. This keeps the full
   // terrain (all cliff sides, labels, full DPR) while removing per-frame
@@ -2591,12 +2998,24 @@ function fitDistanceForMap(){
       maxY=Math.max(maxY,Math.abs(p[1]-VH/2));
     };
     if(terrainCells.length){
+    const hideVoid = IS_OVERLAY && overlayState.style !== "full";
+    let count = 0;
+    for(const cell of terrainCells){
+      if(hideVoid && cell.isVoid) continue;
+      count++;
+      for(const dx of [-0.5,0.5]) for(const dy of [-0.5,0.5]){
+        include(cell.x+dx, cell.y+dy, 0);
+        include(cell.x+dx, cell.y+dy, cell.h);
+      }
+    }
+    if(!count){
       for(const cell of terrainCells){
         for(const dx of [-0.5,0.5]) for(const dy of [-0.5,0.5]){
           include(cell.x+dx,cell.y+dy,0);
           include(cell.x+dx,cell.y+dy,cell.h);
         }
       }
+    }
     } else {
       for(const x of [b.x0,b.x1]) for(const y of [b.y0,b.y1]) for(const h of [0,hmax]) include(x,y,h);
     }
@@ -2611,7 +3030,7 @@ function fitDistanceForMap(){
 }
 function fitIsland(){
   if(!VW||!VH) return;
-  const ib=islandBox();
+  const ib=(IS_OVERLAY && overlayState.style !== "full" && terrainCells.length) ? overlayTightWorldBox() : islandBox();
   cam.tx=ib.cx; cam.tz=ib.cy; cam.panX=0; cam.panY=0;
   fitDistanceForMap();
 }
@@ -2630,9 +3049,143 @@ function fitForExtent(){
   if(isPlanMode()){ cam.yaw=0; cam.pitch=Math.PI/2; cam.ortho=true; fitIsland(); return; }
   fitIsland();
 }
-function setupCanvas(){
-  VW=stage.clientWidth; VH=stage.clientHeight;
-  if(!VW||!VH) return;
+function overlayTightWorldBox(){
+  const hideVoid = IS_OVERLAY && overlayState.style !== "full";
+  let x0=Infinity, x1=-Infinity, y0=Infinity, y1=-Infinity, count=0;
+  if(terrainCells.length){
+    for(const cell of terrainCells){
+      if(hideVoid && cell.isVoid) continue;
+      count++;
+      if(cell.x-0.5<x0) x0=cell.x-0.5;
+      if(cell.x+0.5>x1) x1=cell.x+0.5;
+      if(cell.y-0.5<y0) y0=cell.y-0.5;
+      if(cell.y+0.5>y1) y1=cell.y+0.5;
+    }
+  }
+  if(!count){
+    const b=islandBox();
+    x0=b.x0; x1=b.x1; y0=b.y0; y1=b.y1;
+  }
+  return {x0, x1, y0, y1, cx:(x0+x1)/2, cy:(y0+y1)/2, w:Math.max(1,x1-x0), h:Math.max(1,y1-y0)};
+}
+function captureOverlayPlacement(){
+  if(!VW || !VH) return null;
+  const wb=overlayTightWorldBox();
+  const c0=projXZ(wb.cx, wb.cy, 0);
+  const pts=[
+    projXZ(wb.x0, wb.y0, 0), projXZ(wb.x1, wb.y0, 0),
+    projXZ(wb.x1, wb.y1, 0), projXZ(wb.x0, wb.y1, 0)
+  ];
+  let minX=Infinity, maxX=-Infinity, minY=Infinity, maxY=-Infinity;
+  for(const p of pts){
+    if(p[0]<minX) minX=p[0]; if(p[0]>maxX) maxX=p[0];
+    if(p[1]<minY) minY=p[1]; if(p[1]>maxY) maxY=p[1];
+  }
+  return {
+    sx: c0[0], sy: c0[1],
+    screenW: Math.max(40, maxX-minX),
+    screenH: Math.max(40, maxY-minY),
+    zoom: cam.zoom
+  };
+}
+function restoreOverlayPlacement(prev){
+  if(!prev || !VW || !VH) return;
+  const wb=overlayTightWorldBox();
+  cam.tx=wb.cx; cam.tz=wb.cy;
+  cam.panX=0; cam.panY=0;
+  fitDistanceForMap();
+  // Measure current projected span of the new island under current yaw/pitch/ortho
+  const pts=[
+    projXZ(wb.x0, wb.y0, 0), projXZ(wb.x1, wb.y0, 0),
+    projXZ(wb.x1, wb.y1, 0), projXZ(wb.x0, wb.y1, 0)
+  ];
+  let minX=Infinity, maxX=-Infinity, minY=Infinity, maxY=-Infinity;
+  for(const p of pts){
+    if(p[0]<minX) minX=p[0]; if(p[0]>maxX) maxX=p[0];
+    if(p[1]<minY) minY=p[1]; if(p[1]>maxY) maxY=p[1];
+  }
+  const curW=Math.max(1, maxX-minX), curH=Math.max(1, maxY-minY);
+  const scale=Math.min(prev.screenW/curW, prev.screenH/curH);
+  if(Number.isFinite(scale) && scale>0) cam.zoom=clamp(cam.zoom*scale, 1.2, 42);
+  const nowC=projXZ(wb.cx, wb.cy, 0);
+  panTargetByScreen(prev.sx - nowC[0], prev.sy - nowC[1]);
+}
+let _ovCamSaveTimer=0;
+function overlayCamStorageKey(){
+  return "pp-overlay-cam-v1:" + (overlayState.mode==="minimap" ? "minimap" : "fullscreen");
+}
+function saveOverlayCam(){
+  if(!IS_OVERLAY || !overlayState.camCustomized || !VW || !VH) return;
+  clearTimeout(_ovCamSaveTimer);
+  _ovCamSaveTimer=setTimeout(()=>{
+    try{
+      localStorage.setItem(overlayCamStorageKey(), JSON.stringify({
+        geom: state.geomKey || "",
+        tx: cam.tx, tz: cam.tz, zoom: cam.zoom, dist: cameraDistance(),
+        panX: cam.panX, panY: cam.panY,
+        yaw: cam.yaw, pitch: cam.pitch, ortho: !!cam.ortho,
+        extent: state.extent, vw: VW, vh: VH,
+        placement: captureOverlayPlacement()
+      }));
+    }catch(_){}
+  }, 180);
+}
+function clearSavedOverlayCam(){
+  try{ localStorage.removeItem(overlayCamStorageKey()); }catch(_){}
+}
+function markOverlayCamCustomized(){
+  if(!IS_OVERLAY) return;
+  overlayState.camCustomized = true;
+  overlayState.hasFittedOnce = true;
+  saveOverlayCam();
+}
+function tryRestoreSavedOverlayCam(){
+  if(!IS_OVERLAY || !VW || !VH) return false;
+  try{
+    const raw=localStorage.getItem(overlayCamStorageKey());
+    if(!raw) return false;
+    const saved=JSON.parse(raw);
+    if(!saved || typeof saved.zoom!=="number" || !Number.isFinite(saved.zoom)) return false;
+    if(saved.extent==="plan" || saved.extent==="main"){
+      state.extent=saved.extent;
+      overlayState.extent=saved.extent;
+      const sel=$("extentSelect"); if(sel) sel.value=saved.extent;
+      const t3=$("terrain3d"), m3=$("models3d");
+      if(saved.extent==="plan"){
+        cam.yaw=0; cam.pitch=Math.PI/2; cam.ortho=true;
+      } else {
+        cam.yaw=typeof saved.yaw==="number" ? saved.yaw : 32*DEG;
+        cam.pitch=typeof saved.pitch==="number" ? clamp(saved.pitch,28*DEG,82*DEG) : 58*DEG;
+        cam.ortho=!!saved.ortho;
+      }
+      if(t3) t3.style.display="block";
+      if(m3) m3.style.display="block";
+    }
+    const sameGeom = !!(saved.geom && state.geomKey && saved.geom === state.geomKey);
+    if(sameGeom && typeof saved.tx==="number" && typeof saved.tz==="number"){
+      if(typeof saved.dist==="number" && Number.isFinite(saved.dist) && saved.dist>1) cam.dist=saved.dist;
+      else fitDistanceForMap();
+      cam.tx=saved.tx; cam.tz=saved.tz;
+      cam.zoom=clamp(saved.zoom, 1.2, 42);
+      cam.panX=typeof saved.panX==="number" ? saved.panX : 0;
+      cam.panY=typeof saved.panY==="number" ? saved.panY : 0;
+    } else if(saved.placement && typeof saved.placement.sx==="number"){
+      restoreOverlayPlacement(saved.placement);
+    } else {
+      return false;
+    }
+    overlayState.camCustomized = true;
+    overlayState.hasFittedOnce = true;
+    return true;
+  }catch(_){
+    return false;
+  }
+}
+function setupCanvas(allowRefit=true){
+  const nw=stage.clientWidth, nh=stage.clientHeight;
+  if(!nw||!nh) return;
+  const sizeChanged = (nw !== VW || nh !== VH);
+  VW=nw; VH=nh;
   DPR=Math.min(1.25, window.devicePixelRatio||1);
   canvas.width=Math.round(VW*DPR); canvas.height=Math.round(VH*DPR);
   models2dCanvas.width=Math.round(VW*DPR); models2dCanvas.height=Math.round(VH*DPR);
@@ -2640,7 +3193,14 @@ function setupCanvas(){
   ectx=entityCtx; ectx.setTransform(DPR,0,0,DPR,0,0);
   mctx.setTransform(DPR,0,0,DPR,0,0);
   mapSvg.setAttribute("viewBox",`0 0 ${VW} ${VH}`);
+  if(allowRefit && !(IS_OVERLAY && overlayState.camCustomized)){
+    if(!IS_OVERLAY || !overlayState.hasFittedOnce || sizeChanged){
+      if(!IS_OVERLAY || !tryRestoreSavedOverlayCam()){
   fitForExtent();
+      }
+      if(IS_OVERLAY && terrainCells.length) overlayState.hasFittedOnce = true;
+    }
+  }
   terrainKey="";
   drawTerrain(true);
 }
@@ -2732,13 +3292,21 @@ function drawTerrain(force=false){
   // boundary round-cap strokes below, not by a whole-layer blur.
   canvas.style.filter="none";
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  // GPU terrain draws all land/cliff surfaces. Clear the 2D canvas so the
-  // terrain3d canvas underneath is visible, then draw only icon overlays.
+  // GPU terrain draws all land/cliff surfaces (both 3D and plan view).
+  // Clear the 2D canvas so terrain3d is visible underneath.
   if(terrainGL && terrainGL.ready){ ctx.clearRect(0,0,VW,VH); return; }
-  const grad=ctx.createLinearGradient(0,0,0,VH);
-  if(isDarkTheme()){ grad.addColorStop(0,"#0b2a34"); grad.addColorStop(1,PM_SEA_DARK); }
-  else { grad.addColorStop(0,PM_BACKGROUND_TOP); grad.addColorStop(1,PM_BACKGROUND_BOTTOM); }
-  ctx.fillStyle=grad; ctx.fillRect(0,0,VW,VH);
+  if(IS_OVERLAY && overlayState.style==="markers"){
+    ctx.clearRect(0,0,VW,VH);
+    return;
+  }
+  if(IS_OVERLAY && overlayState.style==="island"){
+    ctx.clearRect(0,0,VW,VH);
+  } else {
+    const grad=ctx.createLinearGradient(0,0,0,VH);
+    if(isDarkTheme()){ grad.addColorStop(0,"#0b2a34"); grad.addColorStop(1,PM_SEA_DARK); }
+    else { grad.addColorStop(0,PM_BACKGROUND_TOP); grad.addColorStop(1,PM_BACKGROUND_BOTTOM); }
+    ctx.fillStyle=grad; ctx.fillRect(0,0,VW,VH);
+  }
   // If WebGL is unavailable, fall through to the original 2D renderer.
   if(!terrainCells.length) return;
   refreshRoadLookup();
@@ -2783,7 +3351,9 @@ function drawTerrain(force=false){
       polySeam([topA,topB,midB,midA], dc(wallGrass), .85);
     }
   };
+  const hideVoid = IS_OVERLAY && overlayState.style === "island";
   for(const cell of cells){
+    if(hideVoid && cell.isVoid) continue;
     const x=cell.x, y=cell.y, h=cell.h;
     const isSoil=soilCells.has(cell.x+","+cell.y);
     // We do not have a reliable mapping from the TGrid overlay to surface
@@ -2946,13 +3516,22 @@ function buildTerrainGL(){
   // Actual terrain height including the lower river/lake water surface.
   // The precomputed cell.drops are based on bank heights only, so they miss
   // land sides where TidalFlat (lake) or sea water is the neighbour.
+  const hideVoid = IS_OVERLAY && overlayState.style === "island";
+  const vm = hideVoid ? window.__terrainVoidMask : null;
+  const isVoidAt = (gx,gy)=>{
+    if(!vm) return false;
+    const i=Math.floor(gx-vm.x0), j=Math.floor(gy-vm.y0);
+    if(i<0||j<0||i>=vm.w||j>=vm.h) return true;
+    return !!vm.data[j*vm.w+i];
+  };
   const pmH=(gx,gy)=>{
     const ty=typeAt(gx,gy);
-    if(ty===2) return seaH;
+    if(ty===2 || isVoidAt(gx,gy)) return seaH;
     const lv=levelAt(gx,gy);
     return (lv-(ty===1 ? RIVER_DROP : (ty===4 ? RIVER_DROP*0.5 : 0)))*unitH;
   };
   for(const cell of terrainCells){
+    if(hideVoid && cell.isVoid) continue;
     const x=cell.x, y=cell.y, h=cell.h;
     const t=cell.t, lv=cell.lv;
     const water=(t===1||t===4);
@@ -3048,13 +3627,21 @@ function buildTerrainGL(){
 }
 function renderTerrainGL(){
   if(!terrainGL || !terrainGL.ready || !terrainCells.length) return false;
-  const key=String(state.terrainId||"")+"|"+terrainCells.length+"|"+soilKey+"|"+unitH+"|"+(state.maxHeight||0)+"|"+(plazaFoot?Math.round(plazaFoot.x0)+","+Math.round(plazaFoot.y0):"")+"|road"+roadVersion;
+  const ovStyleKey = IS_OVERLAY ? ("|"+overlayState.style) : "";
+  const key=String(state.terrainId||"")+"|"+terrainCells.length+"|"+soilKey+"|"+unitH+"|"+(state.maxHeight||0)+"|"+(plazaFoot?Math.round(plazaFoot.x0)+","+Math.round(plazaFoot.y0):"")+"|road"+roadVersion+ovStyleKey;
   if(terrainGL.key!==key){ terrainGL.key=key; buildTerrainGL(); }
   const sizeKey=VW+"|"+VH+"|"+DPR;
   if(terrainGL.sizeKey!==sizeKey){
     terrainGL.renderer.setPixelRatio(DPR);
     terrainGL.renderer.setSize(VW,VH,false);
     terrainGL.sizeKey=sizeKey;
+  }
+  if(IS_OVERLAY && overlayState.style==="markers"){
+    terrainGL.renderer.clear();
+    return true;
+  }
+  if(terrainGL.seaMesh){
+    terrainGL.seaMesh.visible = !IS_OVERLAY || overlayState.style==="full";
   }
   const m=projection3DM();
   const cam3=terrainGL.camera;
@@ -4395,6 +4982,21 @@ function renderMap(){
     if(it.sprite || it.is3d){
       ectx=mctx;
       drawSiteSpriteItem(it,order++);
+      if(IS_OVERLAY && overlayState.style==="markers"){
+        if(kind==="otherplayer"){
+          entityCtx.save();
+          entityCtx.beginPath(); entityCtx.arc(x, y, 7, 0, Math.PI*2);
+          entityCtx.fillStyle="#2f6fd6"; entityCtx.fill();
+          entityCtx.lineWidth=2.2; entityCtx.strokeStyle="#ffffff"; entityCtx.stroke();
+          entityCtx.restore();
+        } else if(kind==="mineral" || (kind==="collectible" && isSoilPile(e))){
+          entityCtx.save();
+          entityCtx.beginPath(); entityCtx.arc(x, y, 5.5, 0, Math.PI*2);
+          entityCtx.fillStyle=kind==="mineral" ? "#e0a63a" : "#b0714a"; entityCtx.fill();
+          entityCtx.lineWidth=1.8; entityCtx.strokeStyle="#ffffff"; entityCtx.stroke();
+          entityCtx.restore();
+        }
+      }
       // Other players are 3D avatars; their name label must be added in this
       // branch too (previously only the flat 2D model branch had it).
       if(kind==="otherplayer" && state.labels){
@@ -4444,6 +5046,15 @@ function renderMap(){
     } else {
       local={e:p, kind:"player", x:pr[0], y:pr[1], baseH, persp:pr[3]};
       drawModelItem(local,order++);
+    }
+    if(IS_OVERLAY && overlayState.style==="markers"){
+      entityCtx.save();
+      entityCtx.beginPath(); entityCtx.arc(pr[0], pr[1], 11, 0, Math.PI*2);
+      entityCtx.fillStyle="rgba(217,43,58,.24)"; entityCtx.fill();
+      entityCtx.beginPath(); entityCtx.arc(pr[0], pr[1], 7, 0, Math.PI*2);
+      entityCtx.fillStyle="#d92b3a"; entityCtx.fill();
+      entityCtx.lineWidth=2.4; entityCtx.strokeStyle="#ffffff"; entityCtx.stroke();
+      entityCtx.restore();
     }
     if(state.labels && state.selected!=="__player__") labels.push(make("text",{x:local.top[0],y:local.top[1]-4,"text-anchor":"middle","font-size":Math.max(8,labelFont(local.top[3])*0.76),class:"map-label player"},localPlayerLabel()));
   }
@@ -4677,6 +5288,92 @@ function renderBioControls(){
   const altOn=[state.altHideQuality&&"品质",state.altHideRainbow&&"炫彩",state.altHideUncollected&&"未解锁"].filter(Boolean);
   if(altOn.length) hint="描边：已隐藏"+altOn.join("、")+"描边。"+(hint?(" "+hint):"");
   if(hintEl) hintEl.textContent=hint;
+  renderOverlayBioPanels(counts);
+}
+function renderOverlayBioPanels(counts){
+  if(!IS_OVERLAY || !counts) return;
+  const metrics=[
+    {
+      key:"coast", label:"海岸", dot:"coast", val:counts.types.coast||0,
+      active: !state.bioUncollectedOnly && !state.bioStarUncollectedOnly && state.bioTypes.size===1 && state.bioTypes.has("coast"),
+      onClick:()=>{
+        const only=!state.bioUncollectedOnly && !state.bioStarUncollectedOnly && state.bioTypes.size===1 && state.bioTypes.has("coast");
+        state.bioUncollectedOnly=false; state.bioStarUncollectedOnly=false;
+        state.bioTypes=only ? new Set(["insect","fish","coast"]) : new Set(["coast"]);
+        renderBioControls(); renderMap();
+      }
+    },
+    {
+      key:"star3", label:"三星", dot:"star3", val:counts.stars["3"]||0,
+      active: !state.bioUncollectedOnly && !state.bioStarUncollectedOnly && state.bioStars.size===1 && state.bioStars.has("3"),
+      onClick:()=>{
+        const only=!state.bioUncollectedOnly && !state.bioStarUncollectedOnly && state.bioStars.size===1 && state.bioStars.has("3");
+        state.bioUncollectedOnly=false; state.bioStarUncollectedOnly=false;
+        state.bioStars=only ? new Set(["1","2","3","rainbow"]) : new Set(["3"]);
+        renderBioControls(); renderMap();
+      }
+    },
+    {
+      key:"gold", label:"金色", dot:"gold", val:counts.qualities.gold||0,
+      active: !state.bioUncollectedOnly && !state.bioStarUncollectedOnly && state.bioQualities.size===1 && state.bioQualities.has("gold"),
+      onClick:()=>{
+        const only=!state.bioUncollectedOnly && !state.bioStarUncollectedOnly && state.bioQualities.size===1 && state.bioQualities.has("gold");
+        state.bioUncollectedOnly=false; state.bioStarUncollectedOnly=false;
+        state.bioQualities=only ? new Set(["white","purple","gold"]) : new Set(["gold"]);
+        renderBioControls(); renderMap();
+      }
+    },
+    {
+      key:"rainbow", label:"炫彩", dot:"rainbow", val:counts.stars.rainbow||0,
+      active: !state.bioUncollectedOnly && !state.bioStarUncollectedOnly && state.bioStars.size===1 && state.bioStars.has("rainbow"),
+      onClick:()=>{
+        const only=!state.bioUncollectedOnly && !state.bioStarUncollectedOnly && state.bioStars.size===1 && state.bioStars.has("rainbow");
+        state.bioUncollectedOnly=false; state.bioStarUncollectedOnly=false;
+        state.bioStars=only ? new Set(["1","2","3","rainbow"]) : new Set(["rainbow"]);
+        renderBioControls(); renderMap();
+      }
+    },
+    {
+      key:"uncollected", label:"未解锁", dot:"uncollected", val:counts.uncollected||0,
+      active: !!state.bioUncollectedOnly,
+      onClick:()=>{
+        state.bioUncollectedOnly=!state.bioUncollectedOnly;
+        if(state.bioUncollectedOnly) state.bioStarUncollectedOnly=false;
+        renderBioControls(); renderMap();
+      }
+    }
+  ];
+  // Minimal bottom-right HUD (locked state & collapsed unlocked state)
+  const miniIds={coast:"ovMiniCoast", star3:"ovMiniStar3", gold:"ovMiniGold", rainbow:"ovMiniRainbow", uncollected:"ovMiniUncollected"};
+  for(const m of metrics){
+    const vEl=$(miniIds[m.key]);
+    if(vEl) vEl.textContent=String(m.val);
+    const row=document.querySelector('#overlayBioMini [data-ov-bio="'+m.key+'"]');
+    if(row){
+      row.classList.toggle("is-zero", m.val<=0);
+      row.classList.toggle("is-active", !!m.active);
+    }
+  }
+  const rbHint=$("ovMiniRainbowHint");
+  if(rbHint){
+    const rbNames=typeof rainbowCreatureNames==="function" ? rainbowCreatureNames() : [];
+    rbHint.textContent=(counts.stars.rainbow>0 && rbNames.length) ? ("· " + rbNames.join("、")) : "";
+  }
+  // Quick-filter highlight strip inside the full interactive bio card (unlocked state)
+  const quick=$("overlayBioQuick");
+  if(quick){
+    quick.replaceChildren();
+    for(const m of metrics){
+      const btn=document.createElement("button");
+      btn.type="button";
+      btn.className="ov-bq-chip"+(m.val<=0?" is-zero":"")+(m.key==="rainbow"?" is-rainbow":"");
+      btn.setAttribute("aria-pressed", m.active?"true":"false");
+      btn.title="点击快速筛选 / 取消筛选："+m.label+"生物";
+      btn.innerHTML=`<span class="ov-bq-val">${m.val}</span><span class="ov-bq-lbl"><i class="ov-bq-dot ${m.dot}"></i>${m.label}</span>`;
+      btn.addEventListener("click", m.onClick);
+      quick.append(btn);
+    }
+  }
 }
 function resetBioFilters(){
   state.bioTypes=new Set(["insect","fish","coast"]);
@@ -5231,6 +5928,7 @@ function endDrag(ev){
     const wasMoved=drag.moved, mode=drag.mode, button=drag.button;
     drag=null; try{ stage.releasePointerCapture(ev.pointerId); }catch(e){}
     if(wasMoved){
+      markOverlayCamCustomized();
       redraw(true);
     } else if(button===0 && (mode==="rotate" || mouseMode==="game")){
       const p=mapPointFromClient(ev.clientX,ev.clientY), hit=hitAtPoint(p.x,p.y);
@@ -5248,6 +5946,7 @@ stage.addEventListener("contextmenu", e=>e.preventDefault());
 stage.addEventListener("wheel", ev=>{
   ev.preventDefault();
   cam.zoom = clamp(cam.zoom*Math.exp(-ev.deltaY*0.0012), 1.2, 42);
+  markOverlayCamCustomized();
   scheduleRedraw();
 }, {passive:false});
 
@@ -5291,7 +5990,7 @@ function navTick(now){
   if(navHeld.has("z")) zoom*=Math.exp(1.6*dt);
   if(navHeld.has("x")) zoom/=Math.exp(1.6*dt);
   if(zoom!==1){ cam.zoom=clamp(cam.zoom*zoom,1.2,42); changed=true; }
-  if(changed) scheduleRedraw();
+  if(changed){ markOverlayCamCustomized(); scheduleRedraw(); }
   if(navHeld.size) navFrame=requestAnimationFrame(navTick);
   else navLastTime=0;
 }
@@ -5450,10 +6149,15 @@ function applyTerrainMeta(meta){
   // camera resets must follow the stable world identity (map_id), not the hash.
   const id=(meta.terrain_id || (meta.grid_region.join(",")+"|"+String(meta.grid_heights_b64||meta.grid_levels_b64||"").length))
     + "|" + (meta.grid_region||[]).join(",");
-  const mapId=String(meta.map_id || ((meta.grid_region||[]).join(",")+"|"+(meta.island_bounds||[]).join(",")));
+  const geomKey=(meta.grid_region||[]).join(",")+"|"+(meta.island_bounds||[]).join(",");
+  const mapId=String(meta.map_id || geomKey);
   const firstMap=state.mapId==null;
+  const sameGeom=!firstMap && state.geomKey===geomKey;
   const mapChanged=!firstMap && state.mapId!==mapId;
+  const prevPlacement=(IS_OVERLAY && overlayState.camCustomized && terrainCells.length)
+    ? captureOverlayPlacement() : null;
   state.mapId=mapId;
+  state.geomKey=geomKey;
   state.meta=meta; state.names=meta.names||{}; state.namesByConfig=meta.names_by_config||{};
   state.officialNamesByConfig=meta.official_names_by_config||{}; state.officialNamesByStem=meta.official_names_by_stem||{};
   if(state.terrainId === id && !mapChanged){ return; }
@@ -5467,7 +6171,28 @@ function applyTerrainMeta(meta){
     }
   }
   if(VW){
-    if(mapChanged || firstMap) fitForExtent();
+    if(IS_OVERLAY){
+      if(overlayState.camCustomized){
+        // Never snap back to fullscreen after capture! If the island bounds
+        // stayed the same (including when terrain_identity/core pointer changes),
+        // keep the exact camera; if the player genuinely switched to a different
+        // island/planet, fit the new island into the exact same screen corner/size.
+        if(!sameGeom && prevPlacement){
+          restoreOverlayPlacement(prevPlacement);
+          saveOverlayCam();
+        }
+      } else if(firstMap){
+        if(!tryRestoreSavedOverlayCam()){
+          fitForExtent();
+          overlayState.hasFittedOnce = true;
+        }
+      } else if(mapChanged && !sameGeom){
+        fitForExtent();
+        overlayState.hasFittedOnce = true;
+      }
+    } else if(mapChanged || firstMap){
+      fitForExtent();
+    }
     terrainKey=""; drawTerrain(true);
     if(state.data) render();
   }
@@ -5551,8 +6276,18 @@ function applySnapshot(data, refit=false){
   }
   mergeSnowmanParts(data);
   state.data=data; state.lastFrame=data.frame;
-  if(first || refit){
+  if((first || refit) && !(IS_OVERLAY && (overlayState.camCustomized || overlayState.hasFittedOnce))){
+    if(!IS_OVERLAY || !tryRestoreSavedOverlayCam()){
     fitForExtent();
+      if(IS_OVERLAY && terrainCells.length) overlayState.hasFittedOnce = true;
+    }
+    terrainKey="";
+    drawTerrain(true);
+  }
+  if(IS_OVERLAY && overlayState.followPlayer && data.player && data.player.grid_xy){
+    // Keep cam.panX/cam.panY intact so a corner-positioned overlay stays in its corner!
+    cam.tx=data.player.grid_xy[0];
+    cam.tz=data.player.grid_xy[1];
     terrainKey="";
     drawTerrain(true);
   }
@@ -5704,6 +6439,9 @@ refreshMonitorStatus().then(()=>{ loadLatest(true); });
       if(!r.ok) return;
       const j=await r.json();
       setAutoUI(!!j.on);
+      if(window.__ppOverlay && typeof window.__ppOverlay.setCapturing === 'function'){
+        window.__ppOverlay.setCapturing(!!j.capturing);
+      }
       if(j.interval){
         const v=String(Math.round(j.interval));
         if([...autoSel.options].some(o=>o.value===v)) autoSel.value=v;
@@ -5738,11 +6476,377 @@ refreshMonitorStatus().then(()=>{ loadLatest(true); });
   document.title="星布谷地 · 资源地图 "+APP_VERSION;
   const gh=document.getElementById('announceGithub');
   if(gh){ gh.href=GITHUB_URL; gh.textContent=GITHUB_URL; }
+  if(IS_OVERLAY){
+    overlay.classList.add('hidden');
+    document.body.classList.remove('announce-open');
+    return;
+  }
   document.body.classList.add('announce-open');
   const close=()=>{ overlay.classList.add('hidden'); document.body.classList.remove('announce-open'); };
   const btn=document.getElementById('announceClose');
   if(btn) btn.addEventListener('click', close);
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') close(); });
+})();
+
+(function(){
+  if(!IS_OVERLAY) return;
+  const bar=document.getElementById('overlayBar');
+  const liveStatus=document.getElementById('overlayLiveStatus');
+  const lockedText=document.getElementById('ovLockedText');
+  const statusDot=document.getElementById('ovStatusDot');
+  const mapSlider=document.getElementById('ovMapOpacity');
+  const mapSliderVal=document.getElementById('ovMapOpacityVal');
+  const markerSlider=document.getElementById('ovMarkerOpacity');
+  const markerSliderVal=document.getElementById('ovMarkerOpacityVal');
+
+  let saveTimer=0;
+  function announce(msg){
+    if(liveStatus) liveStatus.textContent=msg||'';
+  }
+  function postToHost(payload){
+    try{
+      if(window.chrome && window.chrome.webview && typeof window.chrome.webview.postMessage==='function'){
+        window.chrome.webview.postMessage(JSON.stringify(payload));
+      }
+    }catch(_){}
+  }
+  function saveOverlayConfig(patch){
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(()=>{
+      fetch('/api/overlay',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','X-PetitPlanet-Action':'1'},
+        body:JSON.stringify(patch || {
+          mode: overlayState.mode,
+          style: overlayState.style,
+          map_opacity: overlayState.mapOpacity,
+          marker_opacity: overlayState.markerOpacity,
+          extent: overlayState.extent,
+          follow_player: overlayState.followPlayer,
+          show_compass: overlayState.showCompass,
+          show_notices: overlayState.showNotices,
+          show_rainbow: overlayState.showRainbow,
+          show_hud_badge: overlayState.showHudBadge
+        })
+      }).catch(()=>{});
+    }, 180);
+  }
+  function updateLockedText(){
+    if(!lockedText) return;
+    const hk=overlayState.hotkeys||{};
+    const lockK=hk.lock||'Alt+L';
+    const togK=hk.toggle||'Alt+M';
+    const modeLabel=overlayState.mode==='minimap' ? '小地图穿透中' : '全屏遮罩穿透中';
+    lockedText.textContent = overlayState.capturing
+      ? '抓取中…'
+      : (modeLabel + ' · ' + lockK + ' 解锁 · ' + togK + ' 隐藏');
+    if(statusDot) statusDot.classList.toggle('busy', !!overlayState.capturing);
+  }
+  function syncToolbarUI(){
+    syncOverlayDomClasses();
+    const setPressed=(id, val)=>{ const el=document.getElementById(id); if(el) el.setAttribute('aria-pressed', val ? 'true' : 'false'); };
+    setPressed('ovModeFull', overlayState.mode !== 'minimap');
+    setPressed('ovModeMini', overlayState.mode === 'minimap');
+    setPressed('ovMiniMoreBtn', !!overlayState.miniExpanded);
+    const moreBtn=document.getElementById('ovMiniMoreBtn');
+    if(moreBtn) moreBtn.textContent = overlayState.miniExpanded ? '收起 ▴' : '设置 ▾';
+    setPressed('ovStyleIsland', overlayState.style === 'island');
+    setPressed('ovStyleFull', overlayState.style === 'full');
+    setPressed('ovStyleMarkers', overlayState.style === 'markers');
+    setPressed('ovPlanBtn', isPlanMode());
+    setPressed('ovFollowBtn', !!overlayState.followPlayer);
+    setPressed('ovFilterBtn', !!overlayState.showSidebar);
+    setPressed('ovCompassBtn', !!overlayState.showCompass);
+    setPressed('ovNoticeBtn', !!overlayState.showNotices);
+    setPressed('ovBadgeBtn', !!overlayState.showHudBadge);
+    const mp=Math.round(clamp(overlayState.mapOpacity, 0.12, 1)*100);
+    const kp=Math.round(clamp(overlayState.markerOpacity, 0.25, 1)*100);
+    if(mapSlider) mapSlider.value=String(mp);
+    if(mapSliderVal) mapSliderVal.textContent=mp+'%';
+    if(markerSlider) markerSlider.value=String(kp);
+    if(markerSliderVal) markerSliderVal.textContent=kp+'%';
+    const lockBtn=document.getElementById('ovLockBtn');
+    if(lockBtn){
+      const lockK=(overlayState.hotkeys && overlayState.hotkeys.lock) || 'Alt+L';
+      lockBtn.title='锁定鼠标穿透并回到游戏操作（快捷键：'+lockK+'）';
+    }
+    updateLockedText();
+  }
+  function applyOverlayExtent(ext, refit){
+    const next = ext === 'plan' ? 'plan' : 'main';
+    overlayState.extent = next;
+    const sel = document.getElementById('extentSelect');
+    const prevPlacement = (overlayState.camCustomized && terrainCells.length) ? captureOverlayPlacement() : null;
+    if(sel && sel.value !== next){
+      sel.value = next;
+      state.extent = next;
+      const plan=isPlanMode(), t3=$("terrain3d"), m3=$("models3d");
+      if(plan){
+        cam.yaw=0; cam.pitch=Math.PI/2; cam.ortho=true;
+      } else {
+        cam.ortho=false; cam.yaw=32*DEG; cam.pitch=58*DEG;
+      }
+      if(t3) t3.style.display="block";
+      if(m3) m3.style.display="block";
+      if(prevPlacement){ restoreOverlayPlacement(prevPlacement); saveOverlayCam(); }
+      else if(refit || !overlayState.camCustomized){ fitForExtent(); overlayState.hasFittedOnce = true; }
+      terrainKey=""; redraw(true);
+    } else if(refit && !overlayState.camCustomized){
+      fitForExtent(); overlayState.hasFittedOnce = true; redraw(true);
+    }
+    syncToolbarUI();
+  }
+  function setStyle(next, persist=true){
+    if(!['island','full','markers'].includes(next)) return;
+    const prev = overlayState.style;
+    overlayState.style = next;
+    syncToolbarUI();
+    terrainKey='';
+    if((prev==='full') !== (next==='full') && !overlayState.camCustomized) fitForExtent();
+    redraw(true);
+    if(persist) saveOverlayConfig();
+    postToHost({type:'styleChanged', style:next});
+  }
+  function setMode(next, notifyHost=true, persist=true){
+    const m = next === 'minimap' ? 'minimap' : 'fullscreen';
+    const changed = overlayState.mode !== m;
+    overlayState.mode = m;
+    if(m === 'minimap'){
+      overlayState.showSidebar = false;
+      overlayState.miniExpanded = false;
+    } else if(!overlayState.locked){
+      overlayState.showSidebar = true;
+    }
+    if(changed){
+      overlayState.camCustomized = false;
+      overlayState.hasFittedOnce = false;
+    }
+    syncToolbarUI();
+    if(persist) saveOverlayConfig();
+    if(notifyHost) postToHost({type:'setMode', mode:m});
+  }
+  function setLocked(locked, notifyHost=false){
+    const wasLocked = overlayState.locked;
+    overlayState.locked = !!locked;
+    if(overlayState.locked){
+      overlayState.showSidebar = false;
+      overlayState.miniExpanded = false;
+      state.pointer.inside = false;
+      state.hoverGuid = null;
+      hideTip();
+    } else if(wasLocked || overlayState.mode !== 'minimap'){
+      // Entering non-click-through (Alt+L) automatically expands the full
+      // interactive web filter panel in fullscreen mode (and keeps minimap tidy
+      // unless wide enough or expanded by click).
+      overlayState.showSidebar = (overlayState.mode !== 'minimap') || (window.innerWidth >= 520);
+    }
+    syncToolbarUI();
+    if(notifyHost) postToHost({type:'setLocked', locked:overlayState.locked});
+  }
+  function centerOnPlayer(){
+    const p=state.data && state.data.player;
+    if(!p || !p.grid_xy) return;
+    cam.tx=p.grid_xy[0]; cam.tz=p.grid_xy[1];
+    if(!overlayState.camCustomized){ cam.panX=0; cam.panY=0; }
+    terrainKey='';
+    redraw(true);
+  }
+  function applySavedConfig(cfg){
+    if(!cfg || typeof cfg !== 'object') return;
+    if(cfg.mode === 'fullscreen' || cfg.mode === 'minimap') overlayState.mode = cfg.mode;
+    if(['island','full','markers'].includes(cfg.style)) overlayState.style = cfg.style;
+    if(typeof cfg.map_opacity === 'number') overlayState.mapOpacity = clamp(cfg.map_opacity, 0.12, 1.0);
+    if(typeof cfg.marker_opacity === 'number') overlayState.markerOpacity = clamp(cfg.marker_opacity, 0.25, 1.0);
+    if(typeof cfg.follow_player === 'boolean') overlayState.followPlayer = cfg.follow_player;
+    if(typeof cfg.show_compass === 'boolean') overlayState.showCompass = cfg.show_compass;
+    if(typeof cfg.show_notices === 'boolean') overlayState.showNotices = cfg.show_notices;
+    if(typeof cfg.show_rainbow === 'boolean') overlayState.showRainbow = cfg.show_rainbow;
+    if(typeof cfg.show_hud_badge === 'boolean') overlayState.showHudBadge = cfg.show_hud_badge;
+    if(cfg.extent === 'main' || cfg.extent === 'plan') applyOverlayExtent(cfg.extent, false);
+    syncToolbarUI();
+    terrainKey='';
+    redraw(true);
+  }
+
+  // Toolbar button bindings
+  const on=(id, fn)=>{ const el=document.getElementById(id); if(el) el.addEventListener('click', fn); };
+  on('ovModeFull', ()=>{ setMode('fullscreen', true, true); announce('已切换为全屏遮罩'); });
+  on('ovModeMini', ()=>{ setMode('minimap', true, true); announce('已切换为悬浮小地图'); });
+  on('ovMiniMoreBtn', ()=>{ overlayState.miniExpanded = !overlayState.miniExpanded; syncToolbarUI(); });
+  on('ovStyleIsland', ()=>{ setStyle('island', true); announce('已切换为透明海面'); });
+  on('ovStyleFull', ()=>{ setStyle('full', true); announce('已切换为完整底色'); });
+  on('ovStyleMarkers', ()=>{ setStyle('markers', true); announce('已切换为纯标识模式'); });
+  on('ovPlanBtn', ()=>{
+    const next = isPlanMode() ? 'main' : 'plan';
+    applyOverlayExtent(next, true);
+    saveOverlayConfig();
+    announce(next==='plan' ? '已切换为平面视角' : '已切换为 3D 全岛视角');
+  });
+  on('ovFollowBtn', ()=>{
+    overlayState.followPlayer = !overlayState.followPlayer;
+    syncToolbarUI();
+    if(overlayState.followPlayer) centerOnPlayer();
+    saveOverlayConfig();
+    announce(overlayState.followPlayer ? '已开启玩家自动居中' : '已关闭玩家自动居中');
+  });
+  on('ovResetBtn', ()=>{
+    overlayState.camCustomized = false;
+    overlayState.hasFittedOnce = false;
+    clearSavedOverlayCam();
+    if(isPlanMode()){
+      viewLock=null; updateViewLockUI(); fitForExtent(); overlayState.hasFittedOnce = true; terrainKey=''; redraw(true);
+    } else {
+      resetView();
+      overlayState.extent='main';
+      overlayState.hasFittedOnce = true;
+      syncToolbarUI();
+    }
+    announce('视角已重置');
+  });
+  on('ovFilterBtn', ()=>{
+    overlayState.showSidebar = !overlayState.showSidebar;
+    syncToolbarUI();
+  });
+  const bioMiniEl=document.getElementById('overlayBioMini');
+  if(bioMiniEl){
+    bioMiniEl.addEventListener('click', ()=>{
+      if(overlayState.locked) return;
+      overlayState.showSidebar = true;
+      syncToolbarUI();
+    });
+  }
+  on('ovCompassBtn', ()=>{
+    overlayState.showCompass = !overlayState.showCompass;
+    syncToolbarUI();
+    saveOverlayConfig();
+  });
+  on('ovNoticeBtn', ()=>{
+    overlayState.showNotices = !overlayState.showNotices;
+    syncToolbarUI();
+    saveOverlayConfig();
+  });
+  on('ovBadgeBtn', ()=>{
+    overlayState.showHudBadge = !overlayState.showHudBadge;
+    syncToolbarUI();
+    saveOverlayConfig();
+  });
+  on('ovLockBtn', ()=>{ setLocked(true, true); announce('已锁定鼠标穿透'); });
+  on('ovCloseBtn', ()=>{ postToHost({type:'hideOverlay'}); });
+  on('ovCaptureBtn', ()=>{
+    const btn=document.getElementById('ovCaptureBtn');
+    const mb=document.getElementById('monitorBtn');
+    if(!mb || (btn && btn.getAttribute('aria-disabled')==='true')) return;
+    if(btn){ btn.setAttribute('aria-disabled','true'); btn.textContent='抓取中…'; }
+    mb.click();
+    const waitDone=()=>{
+      if(window.__captureBusy){ setTimeout(waitDone, 200); return; }
+      if(btn){ btn.removeAttribute('aria-disabled'); btn.textContent='抓取'; }
+    };
+    setTimeout(waitDone, 250);
+  });
+
+  if(mapSlider){
+    mapSlider.addEventListener('input', ()=>{
+      overlayState.mapOpacity = clamp(Number(mapSlider.value)/100, 0.12, 1.0);
+      syncToolbarUI();
+      saveOverlayConfig();
+    });
+  }
+  if(markerSlider){
+    markerSlider.addEventListener('input', ()=>{
+      overlayState.markerOpacity = clamp(Number(markerSlider.value)/100, 0.25, 1.0);
+      syncToolbarUI();
+      saveOverlayConfig();
+    });
+  }
+
+  // Native Win32 drag & resize for minimap window
+  const dragBtn=document.getElementById('ovDragBtn');
+  if(dragBtn){
+    dragBtn.addEventListener('pointerdown', ev=>{
+      if(ev.button!==0) return;
+      ev.preventDefault(); ev.stopPropagation();
+      postToHost({type:'startDrag'});
+    });
+  }
+  if(bar){
+    bar.addEventListener('pointerdown', ev=>{
+      if(overlayState.mode!=='minimap' || ev.button!==0) return;
+      if(ev.target.closest('button,input,label')) return;
+      ev.preventDefault();
+      postToHost({type:'startDrag'});
+    });
+    // Roving tabindex fallback only when native focusgroup is unsupported
+    if(!('focusGroup' in HTMLElement.prototype)){
+      const items=[...bar.querySelectorAll('button,input')];
+      items.forEach((b,i)=>{ b.tabIndex = i ? -1 : 0; });
+      bar.addEventListener('focusin', ({target})=>{
+        if(items.includes(target)) items.forEach(b=>{ b.tabIndex = b===target ? 0 : -1; });
+      });
+      bar.addEventListener('keydown', ev=>{
+        const idx=items.indexOf(document.activeElement);
+        if(idx<0) return;
+        let next=-1;
+        if(ev.key==='ArrowRight') next=(idx+1)%items.length;
+        else if(ev.key==='ArrowLeft') next=(idx-1+items.length)%items.length;
+        else if(ev.key==='Home') next=0;
+        else if(ev.key==='End') next=items.length-1;
+        if(next>=0){ ev.preventDefault(); items[next].focus(); }
+      });
+    }
+  }
+  document.querySelectorAll('#overlayResizeHandles .ov-rh').forEach(h=>{
+    h.addEventListener('pointerdown', ev=>{
+      if(ev.button!==0) return;
+      ev.preventDefault(); ev.stopPropagation();
+      postToHost({type:'startResize', dir:h.dataset.resize||''});
+    });
+  });
+
+  // Host <-> Overlay bridge API
+  window.__ppOverlay = {
+    applyHostState(st){
+      if(!st || typeof st !== 'object') return;
+      if(typeof st.locked === 'boolean') setLocked(st.locked, false);
+      if(st.mode === 'fullscreen' || st.mode === 'minimap'){
+        overlayState.mode = st.mode;
+        if(st.mode === 'minimap' && overlayState.showSidebar) overlayState.showSidebar = false;
+      }
+      if(st.hotkeys && typeof st.hotkeys === 'object') overlayState.hotkeys = Object.assign({}, overlayState.hotkeys, st.hotkeys);
+      syncToolbarUI();
+    },
+    setLocked(v){ setLocked(!!v, false); },
+    setMode(m){ setMode(m, false, true); },
+    cycleStyle(){
+      const order=['island','full','markers'];
+      const next=order[(order.indexOf(overlayState.style)+1)%order.length];
+      setStyle(next, true);
+      return next;
+    },
+    adjustOpacity(delta){
+      overlayState.mapOpacity = clamp(Math.round((overlayState.mapOpacity + delta)*100)/100, 0.15, 1.0);
+      syncToolbarUI();
+      saveOverlayConfig();
+    },
+    setCapturing(v){
+      overlayState.capturing = !!v;
+      updateLockedText();
+    }
+  };
+
+  // Load persisted overlay config on startup
+  fetch('/api/overlay?ts='+Date.now(), {cache:'no-store'})
+    .then(r=>r.ok ? r.json() : null)
+    .then(cfg=>{
+      if(cfg) applySavedConfig(cfg);
+      else applyOverlayExtent(overlayState.extent, true);
+      postToHost({type:'overlayReady', mode:overlayState.mode, style:overlayState.style});
+    })
+    .catch(()=>{
+      applyOverlayExtent(overlayState.extent, true);
+      postToHost({type:'overlayReady', mode:overlayState.mode, style:overlayState.style});
+    });
+  syncToolbarUI();
 })();
 
 </script>

@@ -9,16 +9,21 @@ namespace ResourceMapLauncher
     public partial class TrayMenuWindow : Window
     {
         private readonly Action _openMap;
+        private readonly Action _toggleOverlay;
+        private readonly Action _toggleOverlayLock;
         private readonly Action _toggleService;
         private readonly Action _showMain;
         private readonly Action _openToolbox;
         private readonly Action _exit;
         private bool _closing;
 
-        public TrayMenuWindow(bool serviceRunning, bool busy, string statusText, Action openMap, Action toggleService, Action showMain, Action openToolbox, Action exit)
+        public TrayMenuWindow(bool serviceRunning, bool busy, string statusText, bool overlayVisible, bool overlayLocked,
+            Action openMap, Action toggleOverlay, Action toggleOverlayLock, Action toggleService, Action showMain, Action openToolbox, Action exit)
         {
             InitializeComponent();
             _openMap = openMap;
+            _toggleOverlay = toggleOverlay;
+            _toggleOverlayLock = toggleOverlayLock;
             _toggleService = toggleService;
             _showMain = showMain;
             _openToolbox = openToolbox;
@@ -26,6 +31,11 @@ namespace ResourceMapLauncher
             Loaded += (_, __) => UpdateClip();
 
             OpenMapButton.IsEnabled = serviceRunning;
+            OverlayButton.IsEnabled = serviceRunning;
+            OverlayText.Text = overlayVisible ? "隐藏地图遮罩层" : "打开地图遮罩层";
+            OverlayLockButton.IsEnabled = serviceRunning && overlayVisible;
+            OverlayLockText.Text = overlayLocked ? "解锁遮罩交互" : "锁定鼠标穿透";
+            OverlayLockIcon.Text = overlayLocked ? "\uE785" : "\uE72E";
             ServiceButton.IsEnabled = !busy;
             StatusText.Text = statusText;
             StatusDot.Background = serviceRunning
@@ -79,6 +89,8 @@ namespace ResourceMapLauncher
         }
 
         private void OpenMap_Click(object sender, RoutedEventArgs e) => Invoke(_openMap);
+        private void Overlay_Click(object sender, RoutedEventArgs e) => Invoke(_toggleOverlay);
+        private void OverlayLock_Click(object sender, RoutedEventArgs e) => Invoke(_toggleOverlayLock);
         private void Service_Click(object sender, RoutedEventArgs e) => Invoke(_toggleService);
         private void Show_Click(object sender, RoutedEventArgs e) => Invoke(_showMain);
         private void Toolbox_Click(object sender, RoutedEventArgs e) => Invoke(_openToolbox);

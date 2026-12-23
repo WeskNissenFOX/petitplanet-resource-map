@@ -55,6 +55,44 @@
       </Setter>
     </Style>
 
+    <Style x:Key="OverlayButtonStyle" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Height" Value="45"/>
+      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="#FFFDF6"/>
+      <Setter Property="Background">
+        <Setter.Value>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#3B7A8C" Offset="0"/>
+            <GradientStop Color="#2D6273" Offset="1"/>
+          </LinearGradientBrush>
+        </Setter.Value>
+      </Setter>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" CornerRadius="12" Background="{TemplateBinding Background}" BorderThickness="0" Padding="16,0">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#43899D"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#255362"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Bd" Property="Opacity" Value="0.42"/>
+                <Setter Property="Cursor" Value="Arrow"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style x:Key="StopButtonStyle" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Foreground" Value="{DynamicResource T_A44A38}"/>
@@ -413,16 +451,30 @@
                     <TextBlock Text="仅本机可访问" FontSize="11" Foreground="{DynamicResource T_B09872}" Margin="7,0,0,0" VerticalAlignment="Center"/>
                   </StackPanel>
                 </StackPanel>
-                <Button x:Name="StopButton" Grid.Column="1" Style="{StaticResource StopButtonStyle}" Click="StopButton_Click" Content="停止服务" VerticalAlignment="Top"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                  <Button x:Name="OverlayLockButton" Style="{StaticResource ExitButtonStyle}" Click="OverlayLockButton_Click" Content="锁定穿透" Margin="0,0,7,0" Visibility="Collapsed" ToolTip="切换遮罩层鼠标穿透锁定 / 交互编辑状态"/>
+                  <Button x:Name="StopButton" Style="{StaticResource StopButtonStyle}" Click="StopButton_Click" Content="停止服务"/>
+                </StackPanel>
               </Grid>
-              <Button x:Name="PrimaryButton" Style="{StaticResource PrimaryButtonStyle}" Margin="0,11,0,0" Click="PrimaryButton_Click">
+              <Grid Margin="0,11,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="PrimaryButton" Grid.Column="0" Style="{StaticResource PrimaryButtonStyle}" Click="PrimaryButton_Click">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                   <TextBlock x:Name="PrimaryLabel" Text="启动服务" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource T_FFFDF4}"/>
                   <Path x:Name="PrimaryIconOpen" Data="M14,4 L20,4 L20,10 M20,4 L11,13 M20,14 L20,19 A1,1 0 0 1 19,20 L5,20 A1,1 0 0 1 4,19 L4,5 A1,1 0 0 1 5,4 L10,4" Stroke="#FFFDF4" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="15" Height="15" Stretch="Uniform" Margin="8,0,0,0" Visibility="Collapsed" VerticalAlignment="Center"/>
                   <Path x:Name="PrimaryIconPlay" Data="M5,3 L19,12 L5,21 Z" Fill="#FFFDF4" Width="13" Height="13" Stretch="Uniform" Margin="8,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
               </Button>
-              <TextBlock x:Name="ServiceHint" Text="点击后使用默认浏览器打开地图；关闭网页不会停止后台服务。" FontSize="10.5" Foreground="{DynamicResource T_9B845F}" Margin="0,8,0,0"/>
+                <Button x:Name="OverlayButton" Grid.Column="1" Style="{StaticResource OverlayButtonStyle}" Margin="9,0,0,0" Click="OverlayButton_Click" IsEnabled="False" ToolTip="在全屏/无边框游戏上方叠加半透明地图遮罩层">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock x:Name="OverlayLabel" Text="地图遮罩层" FontSize="13.5" FontWeight="Bold" Foreground="#FFFDF6"/>
+                  </StackPanel>
+                </Button>
+              </Grid>
+              <TextBlock x:Name="ServiceHint" Text="点击后使用默认浏览器打开地图；关闭网页不会停止后台服务。" FontSize="10.5" Foreground="{DynamicResource T_9B845F}" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
           </Border>
 

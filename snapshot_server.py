@@ -21,6 +21,7 @@ TERRAIN = os.path.join(STATE, "terrain.json")
 TERRAIN_IDENTITY = os.path.join(STATE, "terrain_identity.json")
 STARS = os.path.join(STATE, "star_map.json")
 THEME = os.path.join(STATE, "theme.json")
+OVERLAY_CFG = os.path.join(STATE, "overlay.json")
 QUALITY = os.path.join(STATE, "quality_by_name.json")
 QUALITY_CONFIG = os.path.join(STATE, "quality_by_config.json")
 PAGE = os.path.join(HERE, "snapshot_view.html")
@@ -193,6 +194,77 @@ def write_theme(theme):
         json.dump({"theme": theme}, f, separators=(",", ":"))
     os.replace(tmp, THEME)
     return True
+
+
+OVERLAY_DEFAULTS = {
+    "mode": "fullscreen",
+    "style": "island",
+    "map_opacity": 0.62,
+    "marker_opacity": 0.92,
+    "extent": "plan",
+    "follow_player": False,
+    "show_compass": False,
+    "show_notices": False,
+    "show_rainbow": True,
+    "show_hud_badge": True,
+    "only_when_game_active": False,
+    "minimap_x": -1,
+    "minimap_y": -1,
+    "minimap_w": 460,
+    "minimap_h": 360,
+}
+
+
+def _sanitize_overlay_config(raw):
+    cfg = dict(OVERLAY_DEFAULTS)
+    if not isinstance(raw, dict):
+        return cfg
+    if raw.get("mode") in ("fullscreen", "minimap"):
+        cfg["mode"] = raw["mode"]
+    if raw.get("style") in ("island", "full", "markers"):
+        cfg["style"] = raw["style"]
+    if raw.get("extent") in ("main", "plan"):
+        cfg["extent"] = raw["extent"]
+    for k, lo, hi in (("map_opacity", 0.12, 1.0), ("marker_opacity", 0.25, 1.0)):
+        if k in raw:
+            try:
+                cfg[k] = round(max(lo, min(hi, float(raw[k]))), 3)
+            except (TypeError, ValueError):
+                pass
+    for k in ("follow_player", "show_compass", "show_notices", "show_rainbow",
+              "show_hud_badge", "only_when_game_active"):
+        if k in raw:
+            cfg[k] = bool(raw[k])
+    for k, lo, hi in (("minimap_x", -10000, 10000), ("minimap_y", -10000, 10000),
+                      ("minimap_w", 240, 2400), ("minimap_h", 200, 1800)):
+        if k in raw:
+            try:
+                cfg[k] = int(max(lo, min(hi, int(raw[k]))))
+            except (TypeError, ValueError):
+                pass
+    return cfg
+
+
+def read_overlay_config():
+    try:
+        with open(OVERLAY_CFG, encoding="utf-8-sig") as f:
+            return _sanitize_overlay_config(json.load(f))
+    except Exception:
+        return dict(OVERLAY_DEFAULTS)
+
+
+def write_overlay_config(patch):
+    if not isinstance(patch, dict):
+        return None
+    merged = read_overlay_config()
+    merged.update(patch)
+    clean = _sanitize_overlay_config(merged)
+    os.makedirs(STATE, exist_ok=True)
+    tmp = OVERLAY_CFG + ".tmp"
+    with open(tmp, "w", encoding="utf8") as f:
+        json.dump(clean, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, OVERLAY_CFG)
+    return clean
 
 
 def get_player_uid():
@@ -833,6 +905,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/theme":
                 self._json(200, {"theme": read_theme()})
                 return
+            if path == "/api/overlay":
+                self._json(200, read_overlay_config())
+                return
             if path == "/api/quality":
                 self._file(QUALITY, "application/json; charset=utf-8")
                 return
@@ -916,6 +991,20 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(400, {"ok": False, "error": "invalid_theme"})
                     return
                 self._json(200, {"ok": True, "theme": body.get("theme")})
+                return
+            if path == "/api/overlay":
+                n = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(n) if 0 < n < 8192 else b"{}"
+                try:
+                    body = json.loads(raw.decode("utf8") or "{}")
+                except Exception:
+                    self._json(400, {"ok": False, "error": "bad_json"})
+                    return
+                updated = write_overlay_config(body)
+                if updated is None:
+                    self._json(400, {"ok": False, "error": "invalid_overlay"})
+                    return
+                self._json(200, {"ok": True, "overlay": updated})
                 return
             if path == "/api/codex/capture":
                 self._json(200, codex_capture_now())

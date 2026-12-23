@@ -79,10 +79,15 @@ namespace ResourceMapLauncher
         private const int WM_HOTKEY = 0x0312;
         private const int HOTKEY_CAPTURE_ID = 0x5101;
         private const int HOTKEY_AUTO_ID = 0x5102;
+        private const int HOTKEY_OVERLAY_TOGGLE_ID = 0x5103;
+        private const int HOTKEY_OVERLAY_LOCK_ID = 0x5104;
+        private const int HOTKEY_OVERLAY_MODE_ID = 0x5105;
+        private const int HOTKEY_OVERLAY_STYLE_ID = 0x5106;
         private readonly HttpClient _hotkeyHttp;
         private HwndSource? _hotkeySource;
         private IntPtr _hotkeyHwnd;
         private HotkeySettings _hotkeySettings = new HotkeySettings();
+        private OverlayWindow? _overlayWindow;
         private string _lastShownCaptureError = "";
         private bool _captureErrorBusy;
         private ToolboxWindow? _toolbox;
@@ -324,6 +329,7 @@ namespace ResourceMapLauncher
             ThemeManager.ThemeChanged -= OnThemeChanged;
             UnregisterHotkeys();
             _hotkeySource?.RemoveHook(HotkeyWndProc);
+            DisposeOverlayWindow();
             try { _hotkeyHttp.Dispose(); } catch { }
             try { _http.Dispose(); } catch { }
             DisposeTrayIcon();
@@ -345,6 +351,26 @@ namespace ResourceMapLauncher
                     handled = true;
                     _ = HotkeyToggleAutoAsync();
                 }
+                else if (id == HOTKEY_OVERLAY_TOGGLE_ID)
+                {
+                    handled = true;
+                    _ = ToggleOverlayAsync(fromHotkey: true);
+                }
+                else if (id == HOTKEY_OVERLAY_LOCK_ID)
+                {
+                    handled = true;
+                    ToggleOverlayLock();
+                }
+                else if (id == HOTKEY_OVERLAY_MODE_ID)
+                {
+                    handled = true;
+                    ToggleOverlayMode();
+                }
+                else if (id == HOTKEY_OVERLAY_STYLE_ID)
+                {
+                    handled = true;
+                    _ = CycleOverlayStyleAsync();
+                }
             }
             return IntPtr.Zero;
         }
@@ -355,6 +381,7 @@ namespace ResourceMapLauncher
             {
                 var path = Path.Combine(_root, "state", "hotkeys.json");
                 if (!File.Exists(path)) return;
+                var rawText = File.ReadAllText(path, Encoding.UTF8);
                 using var fs = File.OpenRead(path);
                 var dto = (HotkeySettings?)new DataContractJsonSerializer(typeof(HotkeySettings)).ReadObject(fs);
                 if (dto != null)
@@ -362,6 +389,14 @@ namespace ResourceMapLauncher
                     _hotkeySettings = dto;
                     if (_hotkeySettings.capture == null) _hotkeySettings.capture = "";
                     if (_hotkeySettings.toggleAuto == null) _hotkeySettings.toggleAuto = "";
+                    if (!rawText.Contains("\"toggleOverlay\"")) _hotkeySettings.toggleOverlay = "Alt+M";
+                    else if (_hotkeySettings.toggleOverlay == null) _hotkeySettings.toggleOverlay = "";
+                    if (!rawText.Contains("\"toggleOverlayLock\"")) _hotkeySettings.toggleOverlayLock = "Alt+L";
+                    else if (_hotkeySettings.toggleOverlayLock == null) _hotkeySettings.toggleOverlayLock = "";
+                    if (!rawText.Contains("\"toggleOverlayMode\"")) _hotkeySettings.toggleOverlayMode = "Alt+N";
+                    else if (_hotkeySettings.toggleOverlayMode == null) _hotkeySettings.toggleOverlayMode = "";
+                    if (!rawText.Contains("\"cycleOverlayStyle\"")) _hotkeySettings.cycleOverlayStyle = "Alt+B";
+                    else if (_hotkeySettings.cycleOverlayStyle == null) _hotkeySettings.cycleOverlayStyle = "";
                 }
             }
             catch (Exception ex)
@@ -388,47 +423,179 @@ namespace ResourceMapLauncher
         private void UnregisterHotkeys()
         {
             if (_hotkeyHwnd == IntPtr.Zero) return;
-            try { UnregisterHotKey(_hotkeyHwnd, HOTKEY_CAPTURE_ID); } catch { }
-            try { UnregisterHotKey(_hotkeyHwnd, HOTKEY_AUTO_ID); } catch { }
+            foreach (var id in new[] { HOTKEY_CAPTURE_ID, HOTKEY_AUTO_ID, HOTKEY_OVERLAY_TOGGLE_ID, HOTKEY_OVERLAY_LOCK_ID, HOTKEY_OVERLAY_MODE_ID, HOTKEY_OVERLAY_STYLE_ID })
+            {
+                try { UnregisterHotKey(_hotkeyHwnd, id); } catch { }
+            }
+        }
+
+        private void TryRegisterOneHotkey(int id, string? binding, string label, List<string> failures)
+        {
+            if (string.IsNullOrWhiteSpace(binding)) return;
+            if (HotkeyUtil.TryParse(binding, out var mods, out var vk, out _) &&
+                RegisterHotKey(_hotkeyHwnd, id, mods | HotkeyUtil.MOD_NOREPEAT, vk))
+            {
+                AppendLog("hotkey " + label + "=" + binding);
+            }
+            else
+            {
+                failures.Add(label + "：" + binding);
+                AppendLog("hotkey register failed: " + label + "=" + binding);
+            }
         }
 
         private bool ApplyHotkeys(bool notify)
         {
             UnregisterHotkeys();
             var failures = new List<string>();
-            if (!string.IsNullOrWhiteSpace(_hotkeySettings.capture))
-            {
-                if (HotkeyUtil.TryParse(_hotkeySettings.capture, out var mods, out var vk, out _) &&
-                    RegisterHotKey(_hotkeyHwnd, HOTKEY_CAPTURE_ID, mods | HotkeyUtil.MOD_NOREPEAT, vk))
-                    AppendLog("hotkey capture=" + _hotkeySettings.capture);
-                else
-                {
-                    failures.Add("抓取一次：" + _hotkeySettings.capture);
-                    AppendLog("hotkey capture register failed: " + _hotkeySettings.capture);
-                }
-            }
-            if (!string.IsNullOrWhiteSpace(_hotkeySettings.toggleAuto))
-            {
-                if (HotkeyUtil.TryParse(_hotkeySettings.toggleAuto, out var mods, out var vk, out _) &&
-                    RegisterHotKey(_hotkeyHwnd, HOTKEY_AUTO_ID, mods | HotkeyUtil.MOD_NOREPEAT, vk))
-                    AppendLog("hotkey toggleAuto=" + _hotkeySettings.toggleAuto);
-                else
-                {
-                    failures.Add("开始/停止持续抓取：" + _hotkeySettings.toggleAuto);
-                    AppendLog("hotkey auto register failed: " + _hotkeySettings.toggleAuto);
-                }
-            }
+            TryRegisterOneHotkey(HOTKEY_CAPTURE_ID, _hotkeySettings.capture, "抓取一次", failures);
+            TryRegisterOneHotkey(HOTKEY_AUTO_ID, _hotkeySettings.toggleAuto, "开始/停止持续抓取", failures);
+            TryRegisterOneHotkey(HOTKEY_OVERLAY_TOGGLE_ID, _hotkeySettings.toggleOverlay, "显示/隐藏遮罩层", failures);
+            TryRegisterOneHotkey(HOTKEY_OVERLAY_LOCK_ID, _hotkeySettings.toggleOverlayLock, "锁定/解锁鼠标穿透", failures);
+            TryRegisterOneHotkey(HOTKEY_OVERLAY_MODE_ID, _hotkeySettings.toggleOverlayMode, "切换全屏/小地图", failures);
+            TryRegisterOneHotkey(HOTKEY_OVERLAY_STYLE_ID, _hotkeySettings.cycleOverlayStyle, "切换遮罩透明样式", failures);
+
+            _overlayWindow?.UpdateHotkeys(_hotkeySettings);
+            UpdateOverlayUI();
+
             if (failures.Count > 0)
             {
-                UnregisterHotkeys();
                 if (notify)
+                {
+                    UnregisterHotkeys();
                     MessageBox.Show(this,
                         "以下快捷键已被其他程序占用或不受支持，未生效：\n\n" + string.Join("\n", failures),
                         "快捷键注册失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
                 return false;
             }
             return true;
         }
+
+        private OverlayWindow EnsureOverlayWindow()
+        {
+            if (_overlayWindow == null || _overlayWindow.IsDisposed)
+            {
+                _overlayWindow = new OverlayWindow(_root, BaseUrl, _hotkeySettings, AppendLog);
+                _overlayWindow.StateChanged += () => Dispatcher.BeginInvoke(new Action(UpdateOverlayUI));
+            }
+            return _overlayWindow;
+        }
+
+        private void DisposeOverlayWindow()
+        {
+            try
+            {
+                if (_overlayWindow != null && !_overlayWindow.IsDisposed)
+                    _overlayWindow.ForceClose();
+            }
+            catch { }
+            _overlayWindow = null;
+        }
+
+        private async Task ToggleOverlayAsync(bool fromHotkey)
+        {
+            if (_serviceState != ServiceState.Running)
+            {
+                if (!fromHotkey)
+                    ShowError("请先启动本地服务，再开启地图遮罩层。");
+                else
+                    AppendLog("hotkey overlay ignored: service not running");
+                return;
+            }
+            var ov = EnsureOverlayWindow();
+            if (ov.IsOverlayVisible)
+            {
+                ov.HideOverlay();
+                AppendLog("overlay hidden");
+            }
+            else
+            {
+                // If triggered inside fullscreen game via hotkey, open directly in click-through locked mode
+                // so gameplay is never interrupted; if opened from the launcher button, open unlocked so
+                // the user immediately sees the toolbar and can adjust opacity/position/filters.
+                bool startLocked = fromHotkey && ov.IsGameForeground();
+                await ov.ShowOverlayAsync(startLocked);
+                AppendLog("overlay shown mode=" + ov.Mode + " locked=" + ov.IsClickThrough);
+            }
+            UpdateOverlayUI();
+        }
+
+        private void ToggleOverlayLock()
+        {
+            if (_overlayWindow == null || _overlayWindow.IsDisposed || !_overlayWindow.IsOverlayVisible)
+            {
+                AppendLog("overlay lock toggle ignored: overlay not visible");
+                return;
+            }
+            _overlayWindow.SetClickThrough(!_overlayWindow.IsClickThrough, returnFocusToGame: true);
+            AppendLog("overlay clickThrough=" + _overlayWindow.IsClickThrough);
+            UpdateOverlayUI();
+        }
+
+        private void ToggleOverlayMode()
+        {
+            if (_overlayWindow == null || _overlayWindow.IsDisposed || !_overlayWindow.IsOverlayVisible)
+            {
+                AppendLog("overlay mode toggle ignored: overlay not visible");
+                return;
+            }
+            _overlayWindow.ToggleMode();
+            AppendLog("overlay mode=" + _overlayWindow.Mode);
+            UpdateOverlayUI();
+        }
+
+        private async Task CycleOverlayStyleAsync()
+        {
+            if (_overlayWindow == null || _overlayWindow.IsDisposed || !_overlayWindow.IsOverlayVisible)
+            {
+                AppendLog("overlay style toggle ignored: overlay not visible");
+                return;
+            }
+            await _overlayWindow.CycleStyleAsync();
+            AppendLog("overlay style=" + _overlayWindow.VisualStyle);
+            UpdateOverlayUI();
+        }
+
+        private void UpdateOverlayUI()
+        {
+            try
+            {
+                bool running = _serviceState == ServiceState.Running;
+                bool visible = _overlayWindow != null && !_overlayWindow.IsDisposed && _overlayWindow.IsOverlayVisible;
+                bool locked = visible && _overlayWindow!.IsClickThrough;
+                string modeName = visible && _overlayWindow!.Mode == "minimap" ? "悬浮小地图" : "全屏遮罩";
+                string hkToggle = string.IsNullOrWhiteSpace(_hotkeySettings.toggleOverlay) ? "未设" : _hotkeySettings.toggleOverlay!;
+                string hkLock = string.IsNullOrWhiteSpace(_hotkeySettings.toggleOverlayLock) ? "未设" : _hotkeySettings.toggleOverlayLock!;
+                string hkMode = string.IsNullOrWhiteSpace(_hotkeySettings.toggleOverlayMode) ? "未设" : _hotkeySettings.toggleOverlayMode!;
+
+                if (OverlayButton != null)
+                {
+                    OverlayButton.IsEnabled = running;
+                    OverlayButton.ToolTip = running
+                        ? "在全屏/无边框游戏上方叠加半透明地图（快捷键：" + hkToggle + " 显隐，" + hkLock + " 穿透，" + hkMode + " 切换全屏/小地图）"
+                        : "请先启动本地服务，再开启地图遮罩层";
+                }
+                if (OverlayLabel != null)
+                    OverlayLabel.Text = visible ? "隐藏遮罩层" : "地图遮罩层";
+                if (OverlayLockButton != null)
+                {
+                    OverlayLockButton.Visibility = (running && visible) ? Visibility.Visible : Visibility.Collapsed;
+                    OverlayLockButton.Content = locked ? "解锁交互" : "锁定穿透";
+                }
+                if (running && ServiceHint != null)
+                {
+                    ServiceHint.Text = visible
+                        ? "遮罩已开启（" + modeName + " · " + (locked ? "鼠标穿透中" : "可拖动交互") + "）· " + hkLock + " 穿透 · " + hkToggle + " 显隐"
+                        : "浏览器打开地图，或开启半透明游戏遮罩 · " + hkToggle + " 显隐 · " + hkLock + " 穿透 · " + hkMode + " 切换形态";
+                }
+            }
+            catch { }
+        }
+
+        private async void OverlayButton_Click(object sender, RoutedEventArgs e) => await ToggleOverlayAsync(fromHotkey: false);
+
+        private void OverlayLockButton_Click(object sender, RoutedEventArgs e) => ToggleOverlayLock();
 
         private void HotkeyButton_Click(object sender, RoutedEventArgs e) => OpenHotkeySettings();
 
@@ -903,8 +1070,12 @@ namespace ResourceMapLauncher
                 ServiceState.Failed => "服务启动失败",
                 _ => "服务已停止"
             };
-            var menu = new TrayMenuWindow(serviceRunning, busy, status,
+            bool overlayVisible = _overlayWindow != null && !_overlayWindow.IsDisposed && _overlayWindow.IsOverlayVisible;
+            bool overlayLocked = overlayVisible && _overlayWindow!.IsClickThrough;
+            var menu = new TrayMenuWindow(serviceRunning, busy, status, overlayVisible, overlayLocked,
                 () => OpenUrl(BaseUrl + "/"),
+                () => _ = ToggleOverlayAsync(fromHotkey: false),
+                ToggleOverlayLock,
                 () =>
                 {
                     if (_serviceState == ServiceState.Running || _serviceState == ServiceState.Starting)
@@ -1388,6 +1559,7 @@ namespace ResourceMapLauncher
             if (_serviceState == ServiceState.Stopped && _serverProcess == null) return;
             _busy = true;
             SetState(ServiceState.Stopping);
+            DisposeOverlayWindow();
 
             try
             {
@@ -1561,6 +1733,7 @@ namespace ResourceMapLauncher
                     break;
             }
             UpdateProfileControls();
+            UpdateOverlayUI();
         }
 
         private static SolidColorBrush Brush(string hex)

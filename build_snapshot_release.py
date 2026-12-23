@@ -136,7 +136,8 @@ if (ROOT / 'RELEASE_NOTES.md').exists():
     OUT.joinpath('RELEASE_NOTES.md').write_text(package_doc((ROOT / 'RELEASE_NOTES.md').read_text(encoding='utf8')), encoding='utf8')
 if os.environ.get('PP_TEST_BUILD') == '1' and (ROOT / 'TEST_BUILD_1.1.1.md').exists():
     shutil.copy2(ROOT / 'TEST_BUILD_1.1.1.md', OUT / 'TEST_BUILD_1.1.1.md')
-launcher_exe = ROOT / 'launcher' / 'bin' / 'Release' / 'net48' / 'ResourceMapLauncher.exe'
+launcher_dir = ROOT / 'launcher' / 'bin' / 'Release' / 'net48'
+launcher_exe = launcher_dir / 'ResourceMapLauncher.exe'
 if launcher_exe.exists():
     # The WPF entry executable must have an ASCII filename. On some Windows 11
     # machines a non-ASCII output exe name makes the launcher fail before the
@@ -144,6 +145,15 @@ if launcher_exe.exists():
     # so the 1.0.5 auto-updater can still find and extract it.
     shutil.copy2(launcher_exe, OUT / 'PetitPlanetMap.exe')
     shutil.copy2(launcher_exe, OUT / '星布谷地资源地图.exe')
+    for dll in launcher_dir.glob('Microsoft.Web.WebView2.*.dll'):
+        shutil.copy2(dll, OUT / dll.name)
+    if (launcher_dir / 'WebView2Loader.dll').exists():
+        shutil.copy2(launcher_dir / 'WebView2Loader.dll', OUT / 'WebView2Loader.dll')
+    wv2_native = launcher_dir / 'runtimes' / 'win-x64' / 'native' / 'WebView2Loader.dll'
+    if wv2_native.exists():
+        dst_native = OUT / 'runtimes' / 'win-x64' / 'native'
+        dst_native.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(wv2_native, dst_native / 'WebView2Loader.dll')
 else:
     print('warning: launcher not built; run dotnet build launcher/ResourceMapLauncher.csproj -c Release')
 

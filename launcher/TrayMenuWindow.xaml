@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="星布谷地资源地图"
-        Width="204" Height="250"
+        Width="216" Height="318"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
         WindowStartupLocation="Manual"
@@ -56,6 +56,8 @@
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
 
       <Border Grid.Row="0" Background="{DynamicResource B_F7EFDE}" BorderBrush="{DynamicResource E_EBDCC0}" BorderThickness="0,0,0,1" Padding="10,9,10,8">
@@ -81,32 +83,46 @@
         </StackPanel>
       </Button>
 
-      <Button Grid.Row="2" x:Name="ServiceButton" Style="{StaticResource MenuButtonStyle}" Click="Service_Click">
+      <Button Grid.Row="2" x:Name="OverlayButton" Style="{StaticResource MenuButtonStyle}" Click="Overlay_Click">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="OverlayIcon" Text="&#xE81E;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource T_8B7454}" Width="24" VerticalAlignment="Center"/>
+          <TextBlock x:Name="OverlayText" Text="打开地图遮罩层" VerticalAlignment="Center"/>
+        </StackPanel>
+      </Button>
+
+      <Button Grid.Row="3" x:Name="OverlayLockButton" Style="{StaticResource MenuButtonStyle}" Click="OverlayLock_Click">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="OverlayLockIcon" Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource T_8B7454}" Width="24" VerticalAlignment="Center"/>
+          <TextBlock x:Name="OverlayLockText" Text="锁定鼠标穿透" VerticalAlignment="Center"/>
+        </StackPanel>
+      </Button>
+
+      <Button Grid.Row="4" x:Name="ServiceButton" Style="{StaticResource MenuButtonStyle}" Click="Service_Click">
         <StackPanel Orientation="Horizontal">
           <TextBlock x:Name="ServiceIcon" Text="&#xE71A;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource T_8B7454}" Width="24" VerticalAlignment="Center"/>
           <TextBlock x:Name="ServiceText" Text="停止服务" VerticalAlignment="Center"/>
         </StackPanel>
       </Button>
 
-      <Border Grid.Row="3" Height="1" Background="{DynamicResource E_EBDCC0}" Margin="10,5"/>
+      <Border Grid.Row="5" Height="1" Background="{DynamicResource E_EBDCC0}" Margin="10,5"/>
 
-      <Button Grid.Row="4" Style="{StaticResource MenuButtonStyle}" Click="Show_Click">
+      <Button Grid.Row="6" Style="{StaticResource MenuButtonStyle}" Click="Show_Click">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="&#xE80F;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource T_8B7454}" Width="24" VerticalAlignment="Center"/>
           <TextBlock Text="显示主界面" VerticalAlignment="Center"/>
         </StackPanel>
       </Button>
 
-      <Button Grid.Row="5" Style="{StaticResource MenuButtonStyle}" Click="Toolbox_Click">
+      <Button Grid.Row="7" Style="{StaticResource MenuButtonStyle}" Click="Toolbox_Click">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="&#xE90F;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource T_8B7454}" Width="24" VerticalAlignment="Center"/>
           <TextBlock Text="工具箱" VerticalAlignment="Center"/>
         </StackPanel>
       </Button>
 
-      <Border Grid.Row="6" Height="1" Background="{DynamicResource E_EBDCC0}" Margin="10,5"/>
+      <Border Grid.Row="8" Height="1" Background="{DynamicResource E_EBDCC0}" Margin="10,5"/>
 
-      <Button Grid.Row="7" Style="{StaticResource MenuButtonStyle}" Click="Exit_Click">
+      <Button Grid.Row="9" Style="{StaticResource MenuButtonStyle}" Click="Exit_Click">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="&#xE7E8;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource T_8B7454}" Width="24" VerticalAlignment="Center"/>
           <TextBlock Text="退出软件" VerticalAlignment="Center"/>
