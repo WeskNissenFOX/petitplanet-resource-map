@@ -29,9 +29,14 @@ CODE = [
     'live_collector.py', 'runtime_reader.py', 'decode_metadata.py', 'entity_extract.py',
     'codex_collector.py', 'world_ops.py', 'build_terrain_height.py',
     'field_audit.py', 'game_profile.py',
+    'mobile_state.py', 'mobile_view.html',
 ]
 for name in CODE:
     shutil.copy2(ROOT / name, OUT / name)
+
+# --- mobile sprite atlas (generated from local hitmasks/icons, never committed) ---
+import subprocess
+subprocess.run([sys.executable, str(ROOT / 'build_mobile_atlas.py')], check=True)
 
 # --- map assets (exclude the non-runtime reference dump) ---
 shutil.copytree(ROOT / 'map-assets', OUT / 'map-assets',

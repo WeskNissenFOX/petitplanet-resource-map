@@ -1,0 +1,2029 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#cfe9fb">
+<title>星布谷地 · 手机地图</title>
+<style>
+  :root {
+    --top-safe: env(safe-area-inset-top, 0px);
+    --bottom-safe: env(safe-area-inset-bottom, 0px);
+    --card: #fffaf2;
+    --card-strong: #fffdf8;
+    --text: #3f3124;
+    --muted: #86745c;
+    --line: #eadcc4;
+    --accent: #4d8f3b;
+    --accent-soft: #e4f3dc;
+    --blue: #2f6fd6;
+    --danger: #c94132;
+    --chip-bg: #f5efe2;
+    --chip-active: #e2f2da;
+    --chip-line: #e2d4bc;
+    --shadow: 0 6px 24px rgba(55, 40, 18, .14);
+  }
+  html[data-theme="dark"] {
+    --card: #1e2830;
+    --card-strong: #232f39;
+    --text: #e8eef2;
+    --muted: #9fb0bc;
+    --line: #31414e;
+    --accent: #6cc257;
+    --accent-soft: #253d29;
+    --chip-bg: #283642;
+    --chip-active: #2c4b33;
+    --chip-line: #384b59;
+    --shadow: 0 8px 28px rgba(0, 0, 0, .38);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #a9dff0; }
+  body {
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    user-select: none;
+    -webkit-user-select: none;
+    overscroll-behavior: none;
+  }
+  button, a { font: inherit; touch-action: manipulation; }
+  button { color: var(--text); cursor: pointer; }
+  .hidden { display: none !important; }
+
+  #map {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none; outline: none;
+  }
+
+  /* Top bar */
+  .topbar {
+    position: fixed; z-index: 20;
+    top: calc(8px + var(--top-safe)); left: 10px; right: 10px;
+    height: 50px; padding: 0 8px 0 12px;
+    background: var(--card);
+    border: 1px solid var(--line); border-radius: 15px;
+    box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .brand { min-width: 0; flex: 1 1 auto; overflow: hidden; margin-right: 2px; }
+  .brand .title { font-size: 15px; font-weight: 800; line-height: 18px; letter-spacing: .3px; white-space: nowrap; }
+  .brand .subtitle { font-size: 10.5px; color: var(--muted); line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn {
+    flex: 0 0 auto; border: 1px solid var(--chip-line); background: var(--chip-bg);
+    border-radius: 11px; min-height: 36px; padding: 0 10px; font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    text-decoration: none; position: relative; line-height: 1;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:disabled { opacity: .65; }
+  .btn.icon-btn { width: 36px; min-width: 36px; padding: 0; font-size: 19px; font-weight: 900; }
+  .badge {
+    min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+    background: var(--accent); color: #fff; font-size: 10px; line-height: 16px; text-align: center;
+  }
+  .btn.primary .badge { background: rgba(255,255,255,.25); }
+
+  /* Dropdown menu */
+  .menu-pop {
+    position: fixed; z-index: 40;
+    top: calc(66px + var(--top-safe)); right: 10px;
+    width: 204px; padding: 6px;
+    background: var(--card-strong); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: var(--shadow);
+  }
+  .menu-pop button, .menu-pop a {
+    display: flex; width: 100%; align-items: center; justify-content: space-between;
+    min-height: 42px; padding: 0 10px; border: 0; border-radius: 9px;
+    background: transparent; color: var(--text); font-size: 13.5px; font-weight: 600; text-decoration: none;
+  }
+  .menu-pop button:active, .menu-pop a:active { background: var(--chip-bg); }
+  .menu-pop .danger { color: var(--danger); }
+  .menu-sep { height: 1px; background: var(--line); margin: 4px 8px; }
+
+  /* Status pill, compass, zoom buttons */
+  .status-pill {
+    position: fixed; z-index: 15;
+    top: calc(64px + var(--top-safe)); left: 12px;
+    max-width: calc(100% - 84px);
+    background: rgba(255, 250, 242, .95); color: #5b4834;
+    border: 1px solid rgba(226, 210, 180, .9); border-radius: 999px;
+    padding: 5px 10px; font-size: 11px; font-weight: 600; line-height: 15px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  }
+  .status-pill.error { background: #fde7e3; border-color: #f2b7ae; color: #a12d20; max-width: calc(100% - 24px); }
+  .status-pill.busy { background: #fff4d6; border-color: #edd393; color: #8a5b12; }
+
+  .compass {
+    position: fixed; z-index: 15;
+    top: calc(64px + var(--top-safe)); right: 12px;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow);
+    display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .compass-arrow { width: 24px; height: 24px; display: block; }
+
+  .zoom-box {
+    position: fixed; z-index: 15; right: 10px;
+    bottom: calc(76px + var(--bottom-safe));
+    display: flex; flex-direction: column; gap: 1px; padding: 3px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  }
+  .zoom-box button {
+    width: 42px; height: 42px; border: 0; border-radius: 10px; background: transparent;
+    font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; color: var(--text);
+  }
+  .zoom-box button:active { background: var(--chip-bg); }
+  .zoom-box button.small-txt { font-size: 15px; font-weight: 800; }
+
+  .follow-pill {
+    position: fixed; z-index: 15; left: 12px;
+    bottom: calc(76px + var(--bottom-safe));
+    height: 34px; padding: 0 12px; border-radius: 17px;
+    background: #2f6fd6; color: #fff; border: 0; font-size: 12px; font-weight: 700;
+    box-shadow: var(--shadow);
+  }
+
+  .toast {
+    position: fixed; z-index: 60; left: 50%;
+    bottom: calc(80px + var(--bottom-safe));
+    transform: translateX(-50%) translateY(10px);
+    background: rgba(40, 32, 22, .9); color: #fff;
+    padding: 9px 14px; border-radius: 999px; font-size: 12.5px; line-height: 1.3;
+    max-width: 86vw; text-align: center; opacity: 0; pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Bottom sheet (GPU-transform snap, no layout reflow during animation) */
+  #sheet {
+    position: fixed; z-index: 30; left: 0; right: 0; bottom: 0;
+    height: min(54vh, 470px);
+    height: min(54dvh, 470px);
+    background: var(--card); border-radius: 20px 20px 0 0;
+    border-top: 1px solid var(--line); box-shadow: 0 -8px 28px rgba(40, 28, 10, .18);
+    transform: translate3d(0, 999px, 0);
+    display: flex; flex-direction: column;
+    padding-bottom: var(--bottom-safe);
+    will-change: transform;
+  }
+  #sheet.anim { transition: transform .22s cubic-bezier(.2, .8, .25, 1); }
+  .sheet-head { flex: 0 0 auto; padding: 6px 14px 8px; touch-action: none; cursor: grab; }
+  .sheet-grabber { width: 38px; height: 4px; border-radius: 2px; background: var(--chip-line); margin: 0 auto 7px; }
+  .sheet-summary { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 700; }
+  .sheet-summary .muted { color: var(--muted); font-weight: 500; font-size: 11.5px; margin-left: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+  .tabs { display: flex; gap: 6px; padding: 0 12px 8px; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+  .tab {
+    flex: 1; height: 34px; border-radius: 10px; border: 0; background: var(--chip-bg);
+    font-size: 13px; font-weight: 700; color: var(--muted);
+  }
+  .tab.active { background: var(--accent-soft); color: var(--accent); }
+  .sheet-body { flex: 1 1 auto; min-height: 0; position: relative; }
+  .tab-panel { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 12px 20px; overscroll-behavior: contain; }
+  .tab-panel.hidden { display: none; }
+
+  .legend-tools { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .mini-btn {
+    height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--chip-line);
+    background: var(--chip-bg); font-size: 12px; font-weight: 700;
+  }
+  .legend-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  @media (min-width: 420px) { .legend-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .legend-chip {
+    display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 5px 8px;
+    border-radius: 11px; border: 1px solid var(--chip-line); background: var(--chip-bg); text-align: left;
+  }
+  .legend-chip.off { opacity: .48; background: transparent; }
+  .legend-chip canvas { width: 30px; height: 30px; flex: 0 0 30px; }
+  .legend-chip .lc-text { min-width: 0; flex: 1; }
+  .legend-chip .lc-name { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 16px; }
+  .legend-chip .lc-cnt { font-size: 10.5px; color: var(--muted); line-height: 13px; }
+
+  .bio-sec { margin-bottom: 12px; }
+  .bio-sec-title { font-size: 12px; font-weight: 800; color: var(--muted); margin-bottom: 6px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .f-chip {
+    min-height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--chip-line);
+    background: var(--chip-bg); font-size: 12.5px; font-weight: 700;
+  }
+  .f-chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .f-chip.strong.on { background: #ffede4; border-color: #e06c45; color: #c4481f; }
+  html[data-theme="dark"] .f-chip.strong.on { background: #3d2925; color: #ff9c7d; }
+  .bio-count-line { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* Detail card inside sheet */
+  .detail-wrap { display: flex; gap: 12px; align-items: flex-start; }
+  .detail-art {
+    width: 76px; height: 76px; border-radius: 14px; background: var(--chip-bg);
+    border: 1px solid var(--line); flex: 0 0 76px; display: flex; align-items: center; justify-content: center;
+  }
+  .detail-art canvas { width: 72px; height: 72px; }
+  .detail-main { flex: 1; min-width: 0; }
+  .detail-title { font-size: 17px; font-weight: 800; line-height: 22px; word-break: break-word; }
+  .detail-sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 17px; }
+  .detail-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .d-tag { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: var(--chip-bg); border: 1px solid var(--chip-line); }
+  .detail-extra { margin-top: 10px; font-size: 12.5px; line-height: 19px; color: var(--text); background: var(--chip-bg); padding: 8px 10px; border-radius: 10px; word-break: break-word; }
+  .detail-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .detail-actions .btn { flex: 1; height: 38px; }
+  .detail-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 28px 12px; line-height: 1.7; }
+
+  .loading-mask {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 38%, #dfeede 0%, #cfe9fb 75%);
+    color: #4b3a28; font-size: 14px; font-weight: 700; text-align: center; padding: 24px;
+  }
+  .loading-box { background: rgba(255,250,242,.92); padding: 18px 24px; border-radius: 16px; box-shadow: var(--shadow); }
+  .loading-sub { font-size: 11.5px; font-weight: 500; color: #86745c; margin-top: 6px; }
+
+  .debug-hud {
+    position: fixed; left: 10px; top: calc(108px + var(--top-safe)); z-index: 45;
+    background: rgba(0,0,0,.62); color: #7dff9b; font: 10.5px/14px ui-monospace, Consolas, monospace;
+    padding: 4px 7px; border-radius: 6px; pointer-events: none; white-space: pre;
+  }
+</style>
+</head>
+<body>
+<canvas id="map" aria-label="星布谷地地图"></canvas>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="title">星布谷地</div>
+    <div class="subtitle" id="subtitle">正在加载…</div>
+  </div>
+  <button type="button" class="btn primary" id="captureBtn">抓取</button>
+  <button type="button" class="btn" id="filterBtn">筛选<span class="badge" id="filterBadge">0</span></button>
+  <button type="button" class="btn icon-btn" id="menuBtn" aria-label="更多菜单">⋯</button>
+</div>
+
+<div class="menu-pop hidden" id="menuPop">
+  <button type="button" id="menuTheme"><span>日间 / 夜间模式</span><span id="menuThemeVal">日间</span></button>
+  <button type="button" id="menuLabels"><span>矿物名称标注</span><span id="menuLabelsVal">开</span></button>
+  <div class="menu-sep"></div>
+  <button type="button" id="menuFit"><span>全岛视角</span><span>⌂</span></button>
+  <button type="button" id="menuLocate"><span>定位到我的位置</span><span>◎</span></button>
+  <div class="menu-sep"></div>
+  <a href="/?full=1" id="menuFull3d"><span>打开完整 3D 版</span><span>›</span></a>
+  <button type="button" id="menuStop" class="danger"><span>停止电脑上的服务…</span><span>!</span></button>
+</div>
+
+<div class="status-pill hidden" id="statusPill"></div>
+<button type="button" class="compass" id="compassBtn" title="回正方向（与电脑平面视角一致，箭头指北）">
+  <svg class="compass-arrow" id="compassArrow" viewBox="0 0 24 24">
+    <path d="M12 2 L18 19 L12 15 L6 19 Z" fill="#d92b3a" stroke="#fff" stroke-width="1.2"/>
+  </svg>
+</button>
+
+<div class="zoom-box">
+  <button type="button" id="zoomIn" aria-label="放大">＋</button>
+  <button type="button" id="zoomOut" aria-label="缩小">－</button>
+  <button type="button" id="locateBtn" class="small-txt" title="定位到我并跟随">我</button>
+  <button type="button" id="fitBtn" class="small-txt" title="全岛视角">全</button>
+</div>
+<button type="button" class="follow-pill hidden" id="followPill">跟随我 · 点击取消</button>
+
+<div class="toast" id="toast"></div>
+
+<div id="sheet">
+  <div class="sheet-head" id="sheetHead">
+    <div class="sheet-grabber"></div>
+    <div class="sheet-summary">
+      <div style="display:flex;align-items:center;min-width:0;flex:1">
+        <span id="sheetSummaryTitle">图例与筛选</span>
+        <span class="muted" id="sheetSummaryText">上滑展开</span>
+      </div>
+      <span id="sheetChevron" style="color:var(--muted);font-weight:900">⌃</span>
+    </div>
+  </div>
+  <div class="tabs" id="sheetTabs">
+    <button type="button" class="tab active" id="tabLegend">图例</button>
+    <button type="button" class="tab" id="tabBio">生物筛选</button>
+    <button type="button" class="tab" id="tabDetail">详情</button>
+  </div>
+  <div class="sheet-body">
+    <div class="tab-panel" id="panelLegend">
+      <div class="legend-tools">
+        <button type="button" class="mini-btn" id="legendAll">全部显示</button>
+        <button type="button" class="mini-btn" id="legendNone">全部隐藏</button>
+        <span style="font-size:11px;color:var(--muted);margin-left:auto">勾选后立即显示在地图上</span>
+      </div>
+      <div class="legend-grid" id="legendGrid"></div>
+    </div>
+    <div class="tab-panel hidden" id="panelBio">
+      <div class="bio-sec">
+        <div class="bio-sec-title">生物类型</div>
+        <div class="chip-row" id="bioTypes"></div>
+      </div>
+      <div class="bio-sec">
+        <div class="bio-sec-title">星级（炫彩独立分组）</div>
+        <div class="chip-row" id="bioStars"></div>
+      </div>
+      <div class="bio-sec">
+        <div class="bio-sec-title">基础品质</div>
+        <div class="chip-row" id="bioQualities"></div>
+      </div>
+      <div class="bio-sec">
+        <div class="bio-sec-title">图鉴速查（开启后仅显示对应生物）</div>
+        <div class="chip-row">
+          <button type="button" class="f-chip strong" id="bioUncOnly">只看未解锁图鉴</button>
+          <button type="button" class="f-chip strong" id="bioStarUncOnly">只看未解锁新星级</button>
+        </div>
+      </div>
+      <div class="bio-count-line" id="bioCountLine"></div>
+    </div>
+    <div class="tab-panel hidden" id="panelDetail">
+      <div id="detailContent">
+        <div class="detail-empty">轻点地图上的树木、矿石、生物或设施图标<br>即可在这里查看坐标与详细信息</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="loading-mask" id="loadingMask">
+  <div class="loading-box">
+    <div>正在准备手机地图…</div>
+    <div class="loading-sub" id="loadingSub">加载地形与轻量图集</div>
+  </div>
+</div>
+<div class="debug-hud hidden" id="debugHud"></div>
+
+<script>
+(function(){
+"use strict";
+
+// ---------- Constants & small helpers ----------
+const $ = (id) => document.getElementById(id);
+const DEBUG = /[?&]debug=1/.test(location.search || "");
+const DEG = Math.PI / 180;
+const clamp = (v, lo, hi) => v < lo ? lo : (v > hi ? hi : v);
+const LERP = (a, b, t) => a + (b - a) * t;
+
+const KIND_LABEL = {
+  tree:"树木", bush:"灌木", grass:"草丛", flower:"花卉", crop:"农作物", mushroom:"菌类",
+  shell:"贝壳", mineral:"矿物", item:"物品", collectible:"收集物", facility:"设施",
+  fish:"鱼类", insect:"昆虫", beach:"海滩生物", creature:"其他生物", building:"建筑",
+  furniture:"家具", chest:"箱子", gameplay:"玩法设施", boat:"船只", npc:"NPC/角色",
+  otherplayer:"其他玩家", reef:"礁石洞", player:"我"
+};
+const KIND_COLOR = {
+  tree:"#3f8f57", bush:"#5a9f4a", grass:"#68a955", flower:"#e85fa0", crop:"#c4ab3c", mushroom:"#b0714a",
+  shell:"#e8a6c0", mineral:"#7a7f8c", item:"#6c8fb5", collectible:"#d7a64a", facility:"#e0a63a",
+  fish:"#2f7fd0", insect:"#9b6b2e", beach:"#d9792e", creature:"#9b8a2f", building:"#d9a85c",
+  furniture:"#b07a4a", gameplay:"#e0a63a", boat:"#4f86a6", npc:"#e08a3a", otherplayer:"#2f6fd6",
+  reef:"#8d8276", player:"#d92b3a"
+};
+// Drawing tiers: higher tier is drawn later (on top) and wins ambiguous taps.
+const TIER = {
+  grass:1, flower:2, bush:3, tree:4, crop:4, building:5, furniture:5, facility:5, gameplay:5,
+  boat:5, reef:6, mushroom:7, mineral:7, item:7, collectible:8, shell:8,
+  fish:9, insect:9, beach:9, creature:9, npc:10, otherplayer:11
+};
+const BIO_KINDS = new Set(["fish", "insect", "beach", "shell", "creature"]);
+const HIDDEN_DEFAULT = new Set(["unknown", "mesh", "scene", "other"]);
+const Q_RING = {
+  white: "rgba(115, 128, 140, 0.34)",
+  purple: "rgba(158, 66, 230, 0.62)",
+  gold: "rgba(242, 174, 18, 0.75)",
+  rainbow: "rgba(235, 76, 205, 0.82)",
+  unc: "rgba(255, 58, 42, 0.95)"
+};
+
+function legendGroupOf(kind){
+  return (kind === "furniture" || kind === "gameplay" || kind === "facility") ? "facility" : kind;
+}
+function isBioKind(k){ return BIO_KINDS.has(k); }
+function bioTypeOf(k){
+  if(k === "insect") return "insect";
+  if(k === "beach" || k === "shell" || k === "creature") return "coast";
+  if(k === "fish") return "fish";
+  return "";
+}
+function escapeHtml(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+// ---------- Theme & persisted preferences ----------
+let theme = "light";
+try {
+  theme = localStorage.getItem("pp-mobile-theme") || localStorage.getItem("pp-theme") || "light";
+} catch(_){}
+function applyTheme(t, syncServer){
+  theme = t === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem("pp-mobile-theme", theme); localStorage.setItem("pp-theme", theme); } catch(_){}
+  $("menuThemeVal").textContent = theme === "dark" ? "夜间" : "日间";
+  $("meta-theme-color") && $("meta-theme-color").setAttribute("content", theme === "dark" ? "#17384a" : "#a9dff0");
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute("content", theme === "dark" ? "#17384a" : "#a9dff0");
+  terrainDirty = true;
+  scheduleDraw();
+  if(syncServer){
+    fetch("/api/theme", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json", "X-PetitPlanet-Action":"1" },
+      body: JSON.stringify({ theme })
+    }).catch(()=>{});
+  }
+}
+
+const prefs = {
+  enabled: null, // null = initialize all visible kinds on first snapshot; then Set stored as array
+  bioTypes: ["insect", "fish", "coast"],
+  bioStars: ["1", "2", "3", "rainbow"],
+  bioQualities: ["white", "purple", "gold"],
+  bioUncOnly: false,
+  bioStarUncOnly: false,
+  showLabels: true
+};
+try {
+  const saved = JSON.parse(localStorage.getItem("pp-mobile-prefs") || "null");
+  if(saved && typeof saved === "object"){
+    if(Array.isArray(saved.enabled)) prefs.enabled = saved.enabled.slice();
+    if(Array.isArray(saved.bioTypes)) prefs.bioTypes = saved.bioTypes.slice();
+    if(Array.isArray(saved.bioStars)) prefs.bioStars = saved.bioStars.slice();
+    if(Array.isArray(saved.bioQualities)) prefs.bioQualities = saved.bioQualities.slice();
+    prefs.bioUncOnly = !!saved.bioUncOnly;
+    prefs.bioStarUncOnly = !!saved.bioStarUncOnly;
+    if(typeof saved.showLabels === "boolean") prefs.showLabels = saved.showLabels;
+  }
+} catch(_){}
+
+const state = {
+  enabled: new Set(prefs.enabled || []),
+  enabledInit: !!prefs.enabled,
+  bioTypes: new Set(prefs.bioTypes),
+  bioStars: new Set(prefs.bioStars),
+  bioQualities: new Set(prefs.bioQualities),
+  bioUncOnly: prefs.bioUncOnly,
+  bioStarUncOnly: prefs.bioStarUncOnly,
+  showLabels: prefs.showLabels,
+  version: "",
+  terrainVersion: "",
+  mapId: "",
+  items: [],
+  kindCounts: {},
+  bioCounts: { insect:0, fish:0, coast:0 },
+  buckets: new Map(),
+  player: null,
+  selectedGuid: null,
+  selectedItem: null,
+  follow: false,
+  capturedAt: null,
+  lastOkAt: 0,
+  netError: "",
+  status: {}
+};
+let saveTimer = 0;
+function savePrefs(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem("pp-mobile-prefs", JSON.stringify({
+        enabled: Array.from(state.enabled),
+        bioTypes: Array.from(state.bioTypes),
+        bioStars: Array.from(state.bioStars),
+        bioQualities: Array.from(state.bioQualities),
+        bioUncOnly: state.bioUncOnly,
+        bioStarUncOnly: state.bioStarUncOnly,
+        showLabels: state.showLabels
+      }));
+    } catch(_){}
+  }, 250);
+}
+
+// ---------- Camera & coordinate transforms ----------
+const canvas = $("map");
+const ctx = canvas.getContext("2d", { alpha: false });
+let VW = 0, VH = 0, DPR = 1;
+const cam = { cx: 421.5, cy: 195.5, scale: 2.2, rot: 0, minScale: 0.4, maxScale: 48 };
+let landBounds = [329, 132, 514, 259];
+
+function centerScreenX(){ return VW * 0.5; }
+function centerScreenY(){
+  return sheetMode === "detail" ? VH * 0.36 : VH * 0.45;
+}
+
+// Match desktop projXZ at plan pitch (90°) and yaw = cam.rot:
+// grid dx maps with (dx*c + dy*s) horizontally and (dx*s - dy*c) vertically,
+// because desktop uses dz = -(gy - tz). Thus grid +y points screen UP at rot = 0.
+function worldToScreen(wx, wy){
+  const dx = wx - cam.cx, dy = wy - cam.cy;
+  const c = Math.cos(cam.rot), s = Math.sin(cam.rot);
+  return {
+    x: centerScreenX() + (dx * c + dy * s) * cam.scale,
+    y: centerScreenY() + (dx * s - dy * c) * cam.scale
+  };
+}
+function screenToWorld(sx, sy){
+  const ox = (sx - centerScreenX()) / cam.scale, oy = (sy - centerScreenY()) / cam.scale;
+  const c = Math.cos(cam.rot), s = Math.sin(cam.rot);
+  // Forward matrix [[c, s], [s, -c]] is orthogonal and self-inverse.
+  return { x: cam.cx + (ox * c + oy * s), y: cam.cy + (ox * s - oy * c) };
+}
+function clampScale(sc){ return clamp(sc, cam.minScale, cam.maxScale); }
+
+function fitAll(){
+  const b = landBounds;
+  const bw = Math.max(20, b[2] - b[0] + 10), bh = Math.max(20, b[3] - b[1] + 10);
+  const usableH = Math.max(160, VH - 150);
+  cam.rot = 0;
+  cam.cx = (b[0] + b[2]) * 0.5;
+  cam.cy = (b[1] + b[3]) * 0.5;
+  cam.scale = clampScale(Math.min(VW * 0.9 / bw, usableH / bh));
+  cam.minScale = Math.min(cam.scale * 0.55, 0.6);
+  state.follow = false;
+  updateFollowUI();
+  scheduleDraw();
+}
+function locateMe(){
+  if(!state.player || !state.player.grid_xy){ showToast("当前快照里还没有玩家位置"); return; }
+  cam.cx = state.player.grid_xy[0];
+  cam.cy = state.player.grid_xy[1];
+  cam.scale = clampScale(Math.max(cam.scale, 9));
+  state.follow = true;
+  updateFollowUI();
+  scheduleDraw();
+  showToast("已定位到我（跟随中，拖动地图可退出跟随）");
+}
+function updateFollowUI(){
+  $("followPill").classList.toggle("hidden", !state.follow);
+}
+
+function resizeCanvas(){
+  VW = window.innerWidth; VH = window.innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  canvas.width = Math.max(1, Math.round(VW * DPR));
+  canvas.height = Math.max(1, Math.round(VH * DPR));
+  cam.minScale = Math.min(cam.minScale, 0.8);
+  layoutSheet(false);
+  scheduleDraw();
+}
+window.addEventListener("resize", resizeCanvas);
+window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 120));
+
+// ---------- Terrain decoding & offscreen bitmap ----------
+let terrainMeta = null;
+let terrainCv = document.createElement("canvas");
+let terrainDirty = true;
+const PM_ELEVATION = ["#b1e291","#a3d070","#93c956","#79c440","#5cb837","#4ca42a","#3e941d","#298c19","#1b7511","#0e640d"];
+const SEA_LIGHT = "#a9dff0", SEA_DARK = "#17384a";
+
+function decodeB64(str){
+  const bin = atob(str || "");
+  const n = bin.length;
+  const out = new Uint8Array(n);
+  for(let i = 0; i < n; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function hexToRgb(hex){
+  const v = parseInt(hex.slice(1), 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+function shadeHex(hex, f){
+  const c = hexToRgb(hex);
+  const r = Math.round(clamp(c[0] * f, 0, 255)), g = Math.round(clamp(c[1] * f, 0, 255)), b = Math.round(clamp(c[2] * f, 0, 255));
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+function cellColor(t, lv, dark){
+  let base;
+  if(t === 0) base = PM_ELEVATION[Math.min(Math.max(lv|0, 0), PM_ELEVATION.length - 1)];
+  else if(t === 1) base = "#6fb8d6";
+  else if(t === 3) base = dark ? "#6b6043" : "#f2df9b";
+  else if(t === 4) base = dark ? "#285e63" : "#8fd6cb";
+  else if(t === 5) base = dark ? "#2c2c3a" : "#9a90b8";
+  else base = dark ? SEA_DARK : SEA_LIGHT;
+  if(dark && t === 0){
+    // Darker land at night so bright icons stand out.
+    const rgb = hexToRgb(base);
+    return "rgb(" + Math.round(rgb[0]*0.48) + "," + Math.round(rgb[1]*0.54) + "," + Math.round(rgb[2]*0.46) + ")";
+  }
+  return base;
+}
+
+function buildTerrainCanvas(){
+  if(!terrainMeta || !terrainMeta.grid_region) return;
+  const [x0, y0, w, h] = terrainMeta.grid_region;
+  const types = decodeB64(terrainMeta.grid_types_b64);
+  const heights = decodeB64(terrainMeta.grid_heights_b64 || terrainMeta.grid_levels_b64);
+  if(types.length < w * h || heights.length < w * h) return;
+
+  const pp = Math.max(3, Math.min(18, Math.floor(3200 / Math.max(w, h))));
+  terrainCv.width = w * pp;
+  terrainCv.height = h * pp;
+  const g = terrainCv.getContext("2d");
+  const dark = theme === "dark";
+  g.imageSmoothingEnabled = true;
+
+  // Sea base fill covers everything outside land cells.
+  g.fillStyle = dark ? SEA_DARK : SEA_LIGHT;
+  g.fillRect(0, 0, terrainCv.width, terrainCv.height);
+
+  // Palette cache keyed by type & level.
+  const pal = new Array(6 * 16).fill("");
+  const palSide = new Array(6 * 16).fill("");
+  for(let t = 0; t <= 5; t++){
+    for(let lv = 0; lv < 16; lv++){
+      pal[t * 16 + lv] = cellColor(t, lv, dark);
+      palSide[t * 16 + lv] = shadeHex(cellColor(t, lv, false), dark ? 0.4 : 0.82);
+    }
+  }
+  const edgeW = Math.max(1, Math.round(pp * 0.13));
+
+  // Land / beach / river / cliffs. Only draw land, beach and river over the sea base.
+  for(let j = 0; j < h; j++){
+    const row = j * w;
+    for(let i = 0; i < w; i++){
+      const idx = row + i;
+      const t = types[idx];
+      if(t === 2) continue; // open sea stays sea fill
+      const lv = Math.min(15, heights[idx]);
+      g.fillStyle = pal[t * 16 + lv];
+      g.fillRect(i * pp, j * pp, pp + 0.6, pp + 0.6);
+    }
+  }
+  // Subtle terrace cliff edge shading for height steps.
+  for(let j = 0; j < h; j++){
+    const row = j * w;
+    for(let i = 0; i < w; i++){
+      const idx = row + i;
+      const t = types[idx];
+      if(t !== 0) continue;
+      const lv = heights[idx];
+      g.fillStyle = palSide[t * 16 + Math.min(15, lv)];
+      if(i + 1 < w && types[idx + 1] === 0 && heights[idx + 1] < lv){
+        g.fillRect((i + 1) * pp - edgeW, j * pp, edgeW, pp);
+      }
+      if(j + 1 < h && types[idx + w] === 0 && heights[idx + w] < lv){
+        g.fillRect(i * pp, (j + 1) * pp - edgeW, pp, edgeW);
+      }
+    }
+  }
+
+  // Land bounding box (excludes surrounding open sea) for fitAll.
+  let minI = w, minJ = h, maxI = -1, maxJ = -1;
+  for(let j = 0; j < h; j++){
+    for(let i = 0; i < w; i++){
+      const t = types[j * w + i];
+      if(t === 2) continue;
+      if(i < minI) minI = i;
+      if(i > maxI) maxI = i;
+      if(j < minJ) minJ = j;
+      if(j > maxJ) maxJ = j;
+    }
+  }
+  if(maxI > minI && maxJ > minJ){
+    landBounds = [x0 + minI, y0 + minJ, x0 + maxI + 1, y0 + maxJ + 1];
+  } else {
+    landBounds = [x0, y0, x0 + w, y0 + h];
+  }
+  terrainDirty = false;
+}
+
+async function loadTerrain(forceFitOnNewMap){
+  try {
+    const r = await fetch("/api/mobile/terrain", { cache: "default" });
+    if(!r.ok) throw new Error("terrain " + r.status);
+    const meta = await r.json();
+    if(!meta || !meta.grid_region){ terrainMeta = null; scheduleDraw(); return false; }
+    const newMapId = meta.map_id || meta.terrain_id || JSON.stringify(meta.grid_region);
+    const firstTerrain = !terrainMeta;
+    terrainMeta = meta;
+    terrainDirty = true;
+    buildTerrainCanvas();
+    scheduleDraw();
+    if(firstTerrain || (forceFitOnNewMap && newMapId !== state.mapId)){
+      state.mapId = newMapId;
+      fitAll();
+    } else {
+      state.mapId = newMapId;
+    }
+    return true;
+  } catch(e){
+    return false;
+  }
+}
+
+// ---------- Atlas loading (WebP ImageBitmap) ----------
+let atlas = null;
+const atlasSheets = [];
+let iconRectByIdx = []; // atlas.icons[i] -> [sheetIdx, x, y, w, h]
+
+async function decodeImageBitmap(blob){
+  if(typeof createImageBitmap === "function"){
+    try { return await createImageBitmap(blob); } catch(_){}
+  }
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+    img.src = url;
+  });
+}
+
+async function loadAtlas(){
+  const r = await fetch("/map-assets/mobile-atlas/manifest.json", { cache: "default" });
+  if(!r.ok) throw new Error("atlas manifest missing");
+  const m = await r.json();
+  atlas = m;
+  iconRectByIdx = (m.icons || []).map((it) => it[1]);
+  // Load sheets in parallel but resolve progressively: redraw as each finishes.
+  const jobs = (m.sheets || []).map((name, idx) =>
+    fetch("/map-assets/mobile-atlas/" + name + "?v=" + encodeURIComponent(m.version), { cache: "default" })
+      .then((res) => { if(!res.ok) throw new Error("sheet " + idx); return res.blob(); })
+      .then(decodeImageBitmap)
+      .then((bmp) => { atlasSheets[idx] = bmp; scheduleDraw(); })
+      .catch(() => { atlasSheets[idx] = null; })
+  );
+  scheduleDraw();
+  return Promise.all(jobs);
+}
+
+// ---------- Snapshot processing & spatial index ----------
+const BUCKET_SIZE = 8;
+const B = BUCKET_SIZE;
+function bkey(bx, by){ return bx + "," + by; }
+
+function ingestSnapshot(data){
+  const prevMapId = state.mapId;
+  state.version = data.version || state.version;
+  state.terrainVersion = data.terrainVersion || state.terrainVersion;
+  state.status = data.status || {};
+  state.capturedAt = data.capturedAt || null;
+
+  const raw = data.items || [];
+  const items = new Array(raw.length);
+  for(let i = 0; i < raw.length; i++){
+    const r = raw[i];
+    const k = r[1];
+    const modelH = (atlas && r[5] >= 0 && atlas.models[r[5]]) ? (atlas.models[r[5]][1] || 1) : 1;
+    items[i] = {
+      i: i, g: r[0], k: k, x: r[2], y: r[3], n: r[4],
+      mi: r[5], ii: r[6], yaw: r[7] || 0, fl: r[8] | 0, st: r[9] | 0,
+      q: r[10] || "", cnt: r[11] || 1, ex: r[12] || "",
+      tier: TIER[k] || 6,
+      modelH: modelH,
+      _sx: 0, _sy: 0, _cy: 0, _r: 0, _dh: 0
+    };
+  }
+  state.items = items;
+  state.kindCounts = data.kinds || {};
+  state.bioCounts = { insect:0, fish:0, coast:0 };
+  for(const k in state.kindCounts){
+    if(isBioKind(k)){
+      const bt = bioTypeOf(k);
+      if(bt) state.bioCounts[bt] += state.kindCounts[k];
+    }
+  }
+
+  // Spatial buckets for cheap viewport culling if needed; keep reference array too.
+  state.buckets.clear();
+  for(const it of items){
+    const bx = Math.floor(it.x / B), by = Math.floor(it.y / B);
+    const key = bkey(bx, by);
+    let arr = state.buckets.get(key);
+    if(!arr){ arr = []; state.buckets.set(key, arr); }
+    arr.push(it);
+  }
+
+  if(!state.enabledInit){
+    state.enabled.clear();
+    for(const k of Object.keys(state.kindCounts)){
+      if(!HIDDEN_DEFAULT.has(k)) state.enabled.add(legendGroupOf(k));
+    }
+    state.enabledInit = true;
+    savePrefs();
+  }
+
+  if(state.selectedGuid){
+    const found = items.find((it) => it.g === state.selectedGuid);
+    state.selectedItem = found || null;
+    if(found && sheetMode === "detail" && detailRenderedGuid !== found.g) renderDetail(found);
+  }
+
+  if(data.player) state.player = data.player;
+  if(state.follow && state.player && state.player.grid_xy){
+    cam.cx = state.player.grid_xy[0];
+    cam.cy = state.player.grid_xy[1];
+  }
+
+  updateSubtitle();
+  updateStatusPill();
+  updateFilterBadge();
+  updateSheetSummary();
+  if(sheetMode === "open"){
+    if(activeTab === "legend") scheduleLegendRefresh();
+    else if(activeTab === "bio") renderBioControls();
+  }
+  if(sheetMode === "detail" && state.selectedItem && detailRenderedGuid !== state.selectedItem.g){
+    renderDetail(state.selectedItem);
+  }
+  scheduleDraw();
+}
+
+function updateSubtitle(){
+  let timeStr = "—";
+  if(state.capturedAt){
+    const d = new Date(state.capturedAt);
+    if(!isNaN(d.getTime())) timeStr = d.toLocaleTimeString("zh-CN", { hour12: false, hour:"2-digit", minute:"2-digit", second:"2-digit" });
+  }
+  const cnt = state.items.length ? state.items.length : 0;
+  $("subtitle").textContent = cnt
+    ? `${timeStr} · ${cnt} 个资源/生物`
+    : (state.version ? `${timeStr} · 暂无抓取快照（点「抓取」）` : "正在连接电脑服务…");
+}
+
+function updateStatusPill(){
+  const el = $("statusPill");
+  const st = state.status || {};
+  el.className = "status-pill";
+  if(state.netError){
+    el.textContent = "连接中断，正在重连…（" + state.netError + "）";
+    el.classList.add("error");
+  } else if(st.capturing){
+    el.textContent = "电脑正在抓取快照…";
+    el.classList.add("busy");
+  } else if(st.last_error){
+    el.textContent = "上次抓取失败：" + String(st.last_error).slice(0, 46);
+    el.classList.add("error");
+  } else if(!state.hasLiveOnce && state.version){
+    el.textContent = "尚未抓到游戏数据；进入小岛后点右上角「抓取」";
+  } else if(st.auto_on){
+    el.textContent = "自动抓取已开启（每 " + (st.auto_interval || 10) + "s）";
+  } else {
+    el.classList.add("hidden");
+    return;
+  }
+  el.classList.remove("hidden");
+}
+
+// ---------- Filter logic (matches desktop semantics) ----------
+function passesFilter(it){
+  const k = it.k;
+  if(!state.enabled.has(legendGroupOf(k))) return false;
+  if(isBioKind(k)){
+    const flags = it.fl;
+    if(state.bioUncOnly) return !!(flags & 2);
+    if(state.bioStarUncOnly) return !!(flags & 4);
+    const bt = bioTypeOf(k);
+    if(!bt || !state.bioTypes.has(bt)) return false;
+    if(flags & 1) return state.bioStars.has("rainbow");
+    const st = it.st | 0;
+    if(st === 0){ if(state.bioStars.size < 4) return false; }
+    else if(!state.bioStars.has(String(st))) return false;
+    return state.bioQualities.has(it.q || "white");
+  }
+  return true;
+}
+
+// ---------- Drawing ----------
+let rafId = 0;
+let sheetMode = "peek"; // peek | open | detail
+let activeTab = "legend";
+let lastNonDetailTab = "legend";
+let detailRenderedGuid = null;
+
+// FPS / frame stats for debug mode
+let dbgFrames = 0, dbgLastT = performance.now(), dbgFps = 0, dbgMaxMs = 0, dbgLong = 0;
+
+function scheduleDraw(){
+  if(rafId) return;
+  rafId = requestAnimationFrame(drawFrame);
+}
+
+const drawList = [];
+function drawFrame(now){
+  rafId = 0;
+  const tStart = performance.now();
+  if(!VW || !VH) resizeCanvas();
+
+  if(terrainDirty && terrainMeta) buildTerrainCanvas();
+
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = (gestureActive() ? "low" : "medium");
+  ctx.fillStyle = theme === "dark" ? SEA_DARK : SEA_LIGHT;
+  ctx.fillRect(0, 0, VW, VH);
+
+  // Offscreen terrain bitmap transformed in world space (same CTM as worldToScreen).
+  if(terrainMeta && terrainMeta.grid_region){
+    const [x0, y0, w, h] = terrainMeta.grid_region;
+    const c = Math.cos(cam.rot), s = Math.sin(cam.rot), sc = cam.scale;
+    ctx.save();
+    ctx.translate(centerScreenX(), centerScreenY());
+    ctx.transform(sc * c, sc * s, sc * s, -sc * c, 0, 0);
+    ctx.translate(-cam.cx, -cam.cy);
+    // Cells are centred on integer grid coordinates like desktop _tgQuad.
+    ctx.drawImage(terrainCv, x0 - 0.5, y0 - 0.5, w, h);
+    ctx.restore();
+  }
+
+  // Collect visible items from spatial buckets overlapping the screen's world AABB.
+  drawList.length = 0;
+  const corners = [
+    screenToWorld(0, 0), screenToWorld(VW, 0),
+    screenToWorld(0, VH), screenToWorld(VW, VH)
+  ];
+  const margin = 80 / cam.scale;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for(const c of corners){
+    if(c.x < minX) minX = c.x; if(c.x > maxX) maxX = c.x;
+    if(c.y < minY) minY = c.y; if(c.y > maxY) maxY = c.y;
+  }
+  minX -= margin; minY -= margin; maxX += margin; maxY += margin;
+  const bx0 = Math.floor(minX / B), bx1 = Math.floor(maxX / B);
+  const by0 = Math.floor(minY / B), by1 = Math.floor(maxY / B);
+  for(let by = by0; by <= by1; by++){
+    for(let bx = bx0; bx <= bx1; bx++){
+      const arr = state.buckets.get(bkey(bx, by));
+      if(!arr) continue;
+      for(let i = 0; i < arr.length; i++){
+        const it = arr[i];
+        if(it.x < minX || it.x > maxX || it.y < minY || it.y > maxY) continue;
+        if(!passesFilter(it)) continue;
+        drawList.push(it);
+      }
+    }
+  }
+  // Sort by tier then screen Y for natural overlap.
+  const cosR = Math.cos(cam.rot), sinR = Math.sin(cam.rot);
+  for(const it of drawList){
+    const dx = it.x - cam.cx, dy = it.y - cam.cy;
+    it._sx = centerScreenX() + (dx * cosR + dy * sinR) * cam.scale;
+    it._sy = centerScreenY() + (dx * sinR - dy * cosR) * cam.scale;
+  }
+  drawList.sort((a, b) => (a.tier - b.tier) || (a._sy - b._sy));
+
+  // At full-island overview, deduplicate identical-kind icons landing in the same tiny screen cell
+  // (keeps every category visible, avoids stacking draw calls and clutter; hitTest still uses drawList).
+  const lowZoom = cam.scale < 2.8;
+  const seenCells = lowZoom ? new Set() : null;
+  for(let i = 0; i < drawList.length; i++){
+    const it = drawList[i];
+    if(lowZoom && it.k !== "otherplayer" && it.k !== "npc"){
+      const cellKey = it.k + ":" + ((it._sx / 18) | 0) + ":" + ((it._sy / 18) | 0);
+      if(seenCells.has(cellKey)) continue;
+      seenCells.add(cellKey);
+    }
+    drawItem(it);
+  }
+
+  // Player marker on top of entities.
+  if(state.player && state.player.grid_xy) drawPlayerMarker();
+  drawLabelsAndStars();
+
+  // Selection ring.
+  if(state.selectedItem){
+    const it = state.selectedItem;
+    const p = worldToScreen(it.x, it.y);
+    const rr = Math.max(16, (it._r || 14) + 5);
+    ctx.save();
+    ctx.strokeStyle = "#ff3d2e";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(p.x, it._cy || (p.y - 10), rr, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.9)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if(DEBUG){
+    const dt = performance.now() - tStart;
+    if(dt > dbgMaxMs) dbgMaxMs = dt;
+    dbgFrames++;
+    if(now - dbgLastT >= 1000){
+      dbgFps = dbgFrames * 1000 / (now - dbgLastT);
+      if(dbgMaxMs > 50) dbgLong++;
+      const hud = $("debugHud");
+      hud.classList.remove("hidden");
+      hud.textContent = `FPS ${dbgFps.toFixed(0)}  maxDraw ${dbgMaxMs.toFixed(1)}ms  >50ms ${dbgLong}\nscale ${cam.scale.toFixed(1)}  draw ${drawList.length}/${state.items.length}`;
+      dbgFrames = 0; dbgMaxMs = 0; dbgLastT = now;
+    }
+  }
+}
+
+function drawSpriteRect(r, cx, cy, boxSize, anchorBottom){
+  if(!r || !atlasSheets[r[0]]) return false;
+  const bmp = atlasSheets[r[0]];
+  const sw = r[3], sh = r[4];
+  if(sw <= 0 || sh <= 0) return false;
+  const scale = boxSize / Math.max(sw, sh);
+  const dw = sw * scale, dh = sh * scale;
+  const dx = cx - dw * 0.5, dy = anchorBottom ? (cy - dh) : (cy - dh * 0.5);
+  ctx.drawImage(bmp, r[1], r[2], sw, sh, dx, dy, dw, dh);
+  return true;
+}
+
+function drawItem(it){
+  const x = it._sx, baseY = it._sy;
+  const k = it.k;
+  const isSel = state.selectedItem && state.selectedItem.g === it.g;
+
+  // Model-angle sprite for structures/flora/furniture (when baked in atlas).
+  if(it.mi >= 0 && atlas && atlas.models[it.mi]){
+    const mEntry = atlas.models[it.mi];
+    const modelYaw = -it.yaw;
+    const idx = ((Math.round((cam.rot + modelYaw) / (Math.PI / 4)) % 8) + 8) % 8;
+    const r = mEntry[2][idx] || mEntry[2][0];
+    const sizeBox = clamp(Math.max(1.2, it.modelH * 0.95) * cam.scale * 1.55, 13, 118);
+    if(sizeBox >= 11 && atlasSheets[r[0]]){
+      const dw = sizeBox * (r[3] / r[4]);
+      if(sizeBox >= 22){
+        ctx.fillStyle = "rgba(0,0,0,0.14)";
+        ctx.beginPath();
+        ctx.ellipse(x, baseY + 1, Math.max(3, dw * 0.28), Math.max(1.5, sizeBox * 0.07), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if(drawSpriteRect(r, x, baseY, sizeBox, true)){
+        it._cy = baseY - sizeBox * 0.5;
+        it._r = sizeBox * 0.45;
+        if(isSel) return;
+        return;
+      }
+    }
+  }
+
+  // Icons for creatures, minerals, mushrooms, collectibles, items, etc.
+  const iconR = (it.ii >= 0 && iconRectByIdx[it.ii]) ? iconRectByIdx[it.ii] : null;
+  const zoomFactor = Math.pow(Math.max(0.5, cam.scale) / 5, 0.3);
+  let size = 24;
+  if(k === "fish") size = 20 * zoomFactor;
+  else if(isBioKind(k)) size = 24 * zoomFactor;
+  else if(k === "mineral" || k === "collectible") size = 23 * zoomFactor;
+  else if(k === "mushroom" || k === "item") size = 22 * zoomFactor;
+  else size = 22 * zoomFactor;
+  size = clamp(size, 12, 40);
+
+  if(iconR && drawSpriteRect(iconR, x, baseY - size * 0.15, size, false)){
+    it._cy = baseY - size * 0.15;
+    it._r = size * 0.5;
+    drawBioDecorations(it, x, it._cy, size, false);
+    return;
+  }
+
+  // Vector badges for entities without baked model or icon (e.g. grass, player avatar).
+  let radius = k === "grass" ? 5 : (k === "otherplayer" || k === "npc") ? 11 : 10;
+  if(k === "grass"){
+    // Tiny grass blades vector mark.
+    ctx.strokeStyle = "#4f8f3d";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x - 3, baseY); ctx.lineTo(x - 4, baseY - 6);
+    ctx.moveTo(x, baseY); ctx.lineTo(x, baseY - 8);
+    ctx.moveTo(x + 3, baseY); ctx.lineTo(x + 4, baseY - 6);
+    ctx.stroke();
+    it._cy = baseY - 3; it._r = 7;
+    return;
+  }
+  ctx.fillStyle = KIND_COLOR[k] || "#8a94a0";
+  ctx.beginPath();
+  ctx.arc(x, baseY, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = "rgba(255,255,255,0.92)";
+  ctx.stroke();
+  if(k === "reef" && it.ex){
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 11px system-ui,sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(it.ex, x, baseY + 0.5);
+  } else if(size > 15){
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 10px system-ui,sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const ch = k === "npc" ? "民" : (k === "otherplayer" ? "友" : (it.n || KIND_LABEL[k] || "物").slice(0, 1));
+    ctx.fillText(ch, x, baseY + 0.5);
+  }
+  it._cy = baseY; it._r = radius + 2;
+
+  // Bio fallback rings when icon art missing.
+  drawBioDecorations(it, x, baseY, radius * 2, true);
+}
+
+// Colored ring (quality / uncollected / rainbow) and star pips drawn with simple paths.
+// To keep draw order clean we draw a halo ring around icon border using stroke arcs only.
+function drawBioDecorations(it, x, cy, size, isFallback){
+  if(!isBioKind(it.k)) return;
+  const flags = it.fl;
+  const rainbow = !!(flags & 1);
+  const unc = !!(flags & 2);
+  const quality = rainbow ? "rainbow" : (it.q || "white");
+  if(quality === "white" && !unc) return; // plain bio icons don't need a ring
+  ctx.lineWidth = rainbow ? 2.6 : (unc ? 2.3 : 1.8);
+  ctx.strokeStyle = unc && quality === "white" ? Q_RING.unc : (Q_RING[quality] || Q_RING.white);
+  ctx.beginPath();
+  ctx.arc(x, cy, size * 0.5, 0, Math.PI * 2);
+  ctx.stroke();
+  if(unc){
+    ctx.fillStyle = "#ff3b2a";
+    const d = size * 0.33, r = 3;
+    ctx.fillRect(x + d - r, cy - d - r, r * 2, r * 2);
+  }
+}
+
+// Star pips and labels drawn in one light pass over currently visible items.
+// Labels are zoom-gated and grid-deduplicated so icons never drown in text.
+function drawLabelsAndStars(){
+  if(drawList.length === 0 && !state.selectedItem) return;
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const dark = theme === "dark";
+  const occupied = new Set();
+  const claim = (x, y, cell) => {
+    const gx = Math.floor(x / cell), gy = Math.floor(y / cell);
+    for(let dx = -1; dx <= 1; dx++){
+      for(let dy = -1; dy <= 1; dy++){
+        if(occupied.has((gx + dx) + ":" + (gy + dy))) return false;
+      }
+    }
+    occupied.add(gx + ":" + gy);
+    return true;
+  };
+
+  // 1) Selected item name label first (highest priority).
+  if(state.selectedItem){
+    const it = state.selectedItem;
+    const p = worldToScreen(it.x, it.y);
+    drawPillText(it.n, p.x, p.y - (it._r || 14) - 22, dark, "#c93324", 11);
+    claim(p.x, p.y, 64);
+  }
+
+  // 2) Mineral name labels only when zoomed in enough and user enabled them.
+  if(state.showLabels && cam.scale >= 7){
+    let budget = 22;
+    for(let i = 0; i < drawList.length && budget > 0; i++){
+      const it = drawList[i];
+      if(it.k !== "mineral") continue;
+      const ly = it._sy + 13;
+      if(ly > VH - 90) continue;
+      if(!claim(it._sx, ly, 96)) continue;
+      const txt = it.ex ? `${it.n} ${it.ex.split("/")[0]}` : it.n;
+      drawPillText(txt, it._sx, ly, dark, dark ? "#ffe08a" : "#5a4312", 10);
+      budget--;
+    }
+  }
+
+  // 3) Creature stars/rainbow pips only when zoomed in (rings & icon colors already show state at overview).
+  if(cam.scale >= 6.5){
+    let budget = 48;
+    for(let i = drawList.length - 1; i >= 0 && budget > 0; i--){
+      const it = drawList[i];
+      if(!isBioKind(it.k)) continue;
+      const cy = it._cy || it._sy;
+      const ly = cy + (it._r || 10) + 4;
+      if(ly > VH - 75 || ly < 70) continue;
+      if(!claim(it._sx, ly, 48)) continue;
+      if(it.fl & 1){
+        drawPillText("炫彩", it._sx, ly, dark, "#c428a6", 9);
+      } else if(it.st > 0){
+        drawPillText("★".repeat(Math.min(3, it.st)), it._sx, ly, dark, "#b67800", 9.5);
+      } else {
+        budget++; continue;
+      }
+      budget--;
+    }
+  }
+
+  // 4) Other players' nicknames.
+  for(let i = 0; i < drawList.length; i++){
+    const it = drawList[i];
+    if(it.k !== "otherplayer") continue;
+    const ly = it._sy + 18;
+    if(claim(it._sx, ly, 56)) drawPillText(it.n, it._sx, ly, dark, "#2459b5", 10);
+  }
+  ctx.restore();
+}
+
+function drawPillText(txt, x, y, dark, color, fontPx){
+  ctx.font = `700 ${fontPx}px system-ui, -apple-system, "PingFang SC", sans-serif`;
+  const tw = ctx.measureText(txt).width;
+  const w = tw + 8, h = fontPx + 4;
+  ctx.fillStyle = dark ? "rgba(20,30,38,0.78)" : "rgba(255,252,244,0.9)";
+  if(typeof ctx.roundRect === "function"){
+    ctx.beginPath();
+    ctx.roundRect(x - w * 0.5, y - h * 0.5, w, h, h * 0.5);
+    ctx.fill();
+  } else {
+    ctx.fillRect(x - w * 0.5, y - h * 0.5, w, h);
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(txt, x, y);
+}
+
+function drawPlayerMarker(){
+  const p = state.player;
+  const pos = worldToScreen(p.grid_xy[0], p.grid_xy[1]);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(pos.x, pos.y, 14, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(217,43,58,0.18)";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(pos.x, pos.y, 8.5, 0, Math.PI * 2);
+  ctx.fillStyle = "#d92b3a";
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+  drawPillText("我", pos.x, pos.y - 19, theme === "dark", "#d92b3a", 11);
+  ctx.restore();
+}
+
+// ---------- Hit testing ----------
+function hitTest(sx, sy){
+  // Draw list already holds visible filtered items sorted bottom-to-top (tier, sy).
+  let best = null, bestScore = Infinity;
+  for(let i = drawList.length - 1; i >= 0; i--){
+    const it = drawList[i];
+    const cy = it._cy || it._sy;
+    const rr = Math.max(15, (it._r || 10) * 0.95);
+    const d = Math.hypot(sx - it._sx, sy - cy);
+    if(d > rr) continue;
+    // Prefer closer tap; break ties by higher draw tier (later drawn on top).
+    const score = d - it.tier * 1.5;
+    if(score < bestScore){ bestScore = score; best = it; }
+  }
+  return best;
+}
+
+function selectItem(it){
+  state.selectedItem = it;
+  state.selectedGuid = it ? it.g : null;
+  if(it){
+    openDetailSheet(it);
+  }
+  scheduleDraw();
+}
+
+// ---------- Multi-touch gestures (single-finger pan, pinch zoom + twist rotate) ----------
+const pointers = new Map();
+let gMode = "none"; // none | pan | pinch
+let panLastX = 0, panLastY = 0, downX = 0, downY = 0, downT = 0, movedDist = 0;
+let pinchDist = 0, pinchAng = 0, pinchMidX = 0, pinchMidY = 0;
+let lastTapT = 0, lastTapX = 0, lastTapY = 0;
+
+function gestureActive(){ return pointers.size > 0; }
+
+canvas.addEventListener("pointerdown", (ev) => {
+  if(ev.pointerType === "mouse" && ev.button !== 0) return;
+  closeMenu();
+  canvas.setPointerCapture(ev.pointerId);
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if(pointers.size === 1){
+    gMode = "pan";
+    panLastX = downX = ev.clientX;
+    panLastY = downY = ev.clientY;
+    downT = performance.now();
+    movedDist = 0;
+  } else if(pointers.size === 2){
+    const pts = Array.from(pointers.values());
+    gMode = "pinch";
+    pinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    pinchAng = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+    pinchMidX = (pts[0].x + pts[1].x) * 0.5;
+    pinchMidY = (pts[0].y + pts[1].y) * 0.5;
+    movedDist = 999; // two-finger gesture never counts as tap
+  }
+  scheduleDraw();
+});
+
+canvas.addEventListener("pointermove", (ev) => {
+  if(!pointers.has(ev.pointerId)) return;
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if(gMode === "pinch" && pointers.size >= 2){
+    const pts = Array.from(pointers.values());
+    const mx = (pts[0].x + pts[1].x) * 0.5, my = (pts[0].y + pts[1].y) * 0.5;
+    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    const ang = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+    // 1) Pan by midpoint delta.
+    panByScreen(mx - pinchMidX, my - pinchMidY);
+    // 2) Pinch zoom anchored at midpoint world position.
+    if(pinchDist > 8 && dist > 8){
+      const anchorWorld = screenToWorld(mx, my);
+      const factor = dist / pinchDist;
+      cam.scale = clampScale(cam.scale * factor);
+      const after = screenToWorld(mx, my);
+      cam.cx += anchorWorld.x - after.x;
+      cam.cy += anchorWorld.y - after.y;
+    }
+    // 3) Twist rotate with tiny deadzone to avoid jitter.
+    let dAng = ang - pinchAng;
+    while(dAng > Math.PI) dAng -= Math.PI * 2;
+    while(dAng < -Math.PI) dAng += Math.PI * 2;
+    if(Math.abs(dAng) < 0.35){
+      cam.rot += dAng;
+    }
+    pinchDist = dist; pinchAng = ang; pinchMidX = mx; pinchMidY = my;
+    state.follow = false; updateFollowUI();
+    scheduleDraw();
+  } else if(gMode === "pan" && pointers.size === 1){
+    const dx = ev.clientX - panLastX, dy = ev.clientY - panLastY;
+    panLastX = ev.clientX; panLastY = ev.clientY;
+    movedDist += Math.abs(dx) + Math.abs(dy);
+    if(movedDist > 6){
+      panByScreen(dx, dy);
+      if(state.follow){ state.follow = false; updateFollowUI(); }
+      scheduleDraw();
+    }
+  }
+});
+
+function panByScreen(dsx, dsy){
+  const c = Math.cos(cam.rot), s = Math.sin(cam.rot);
+  cam.cx -= (dsx * c + dsy * s) / cam.scale;
+  cam.cy -= (dsx * s - dsy * c) / cam.scale;
+}
+
+function endPointer(ev, cancelled){
+  if(!pointers.has(ev.pointerId)) return;
+  const wasSingle = pointers.size === 1 && gMode === "pan";
+  const ptsBefore = Array.from(pointers.values());
+  pointers.delete(ev.pointerId);
+  try { canvas.releasePointerCapture(ev.pointerId); } catch(_){}
+
+  if(wasSingle && !cancelled){
+    const dt = performance.now() - downT;
+    const totalMove = Math.hypot(ev.clientX - downX, ev.clientY - downY);
+    if(totalMove < 11 && dt < 450){
+      const now = performance.now();
+      // Double-tap zoom in.
+      if(now - lastTapT < 300 && Math.hypot(ev.clientX - lastTapX, ev.clientY - lastTapY) < 34){
+        zoomAtPoint(ev.clientX, ev.clientY, 1.65);
+        lastTapT = 0;
+        return;
+      }
+      lastTapT = now; lastTapX = ev.clientX; lastTapY = ev.clientY;
+      const hit = hitTest(ev.clientX, ev.clientY);
+      if(hit) selectItem(hit);
+      else if(state.selectedItem) selectItem(null);
+    }
+  }
+  if(pointers.size === 0){
+    gMode = "none";
+  } else if(pointers.size === 1){
+    // Seamless transition from 2-finger pinch back to 1-finger pan without jump.
+    const p = Array.from(pointers.values())[0];
+    gMode = "pan"; panLastX = p.x; panLastY = p.y; movedDist = 999;
+  }
+  scheduleDraw();
+}
+canvas.addEventListener("pointerup", (ev) => endPointer(ev, false));
+canvas.addEventListener("pointercancel", (ev) => endPointer(ev, true));
+canvas.addEventListener("contextmenu", (ev) => ev.preventDefault());
+
+function zoomAtPoint(sx, sy, factor){
+  const before = screenToWorld(sx, sy);
+  cam.scale = clampScale(cam.scale * factor);
+  const after = screenToWorld(sx, sy);
+  cam.cx += before.x - after.x;
+  cam.cy += before.y - after.y;
+  scheduleDraw();
+}
+canvas.addEventListener("wheel", (ev) => {
+  ev.preventDefault();
+  const factor = Math.exp(-ev.deltaY * 0.0012);
+  zoomAtPoint(ev.clientX, ev.clientY, factor);
+}, { passive: false });
+
+$("zoomIn").addEventListener("click", () => zoomAtPoint(VW * 0.5, centerScreenY(), 1.4));
+$("zoomOut").addEventListener("click", () => zoomAtPoint(VW * 0.5, centerScreenY(), 1 / 1.4));
+$("fitBtn").addEventListener("click", fitAll);
+$("locateBtn").addEventListener("click", locateMe);
+$("followPill").addEventListener("click", () => { state.follow = false; updateFollowUI(); });
+$("compassBtn").addEventListener("click", () => { cam.rot = 0; scheduleDraw(); });
+
+// Game north in grid coords is -gy (desktop compass at yaw=0 puts 北 at screen bottom,
+// matching desktop projXZ). Screen vector of grid (0, -1) is (-sin(rot), cos(rot)),
+// so an up-pointing arrow needs CSS rotation 180° + rot.
+let lastCompassRot = NaN;
+setInterval(() => {
+  if(!compassNeedsUpdate()) return;
+  $("compassArrow").style.transform = `rotate(${(180 + cam.rot / DEG).toFixed(1)}deg)`;
+}, 120);
+function compassNeedsUpdate(){
+  if(Math.abs(cam.rot - lastCompassRot) < 0.01) return false;
+  lastCompassRot = cam.rot; return true;
+}
+
+// ---------- Toast & menu ----------
+let toastTimer = 0;
+function showToast(msg, ms){
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), ms || 2400);
+}
+
+function closeMenu(){ $("menuPop").classList.add("hidden"); }
+$("menuBtn").addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  $("menuPop").classList.toggle("hidden");
+});
+document.addEventListener("pointerdown", (ev) => {
+  if(!$("menuPop").classList.contains("hidden") && !ev.target.closest("#menuPop") && ev.target !== $("menuBtn") && !ev.target.closest("#menuBtn")){
+    closeMenu();
+  }
+});
+
+$("menuTheme").addEventListener("click", () => {
+  closeMenu();
+  applyTheme(theme === "dark" ? "light" : "dark", true);
+  rebuildTerrainNow();
+});
+$("menuLabels").addEventListener("click", () => {
+  closeMenu();
+  state.showLabels = !state.showLabels;
+  $("menuLabelsVal").textContent = state.showLabels ? "开" : "关";
+  savePrefs();
+  scheduleDraw();
+});
+$("menuLabelsVal").textContent = state.showLabels ? "开" : "关";
+$("menuFit").addEventListener("click", () => { closeMenu(); fitAll(); });
+$("menuLocate").addEventListener("click", () => { closeMenu(); locateMe(); });
+$("menuStop").addEventListener("click", async () => {
+  closeMenu();
+  if(!window.confirm("确定停止电脑上的地图服务吗？\n停止会清空抓取缓存并退出后台服务，需要回电脑重新启动。")) return;
+  try {
+    await fetch("/api/shutdown", {
+      method: "POST",
+      headers: { "X-PetitPlanet-Action": "1", "X-PetitPlanet-Stop": "1" }
+    });
+    showToast("服务已停止，请回电脑重新启动", 5000);
+  } catch(_) {
+    showToast("服务连接已断开（已停止）", 4000);
+  }
+});
+
+function rebuildTerrainNow(){
+  if(terrainMeta){ terrainDirty = true; buildTerrainCanvas(); scheduleDraw(); }
+}
+
+// Manual capture button (no body -> Content-Length 0 so keep-alive stays clean).
+let captureBusy = false;
+$("captureBtn").addEventListener("click", async () => {
+  if(captureBusy) return;
+  captureBusy = true;
+  const btn = $("captureBtn");
+  btn.disabled = true;
+  btn.textContent = "抓取中";
+  closeSheetToPeek();
+  try {
+    const r = await fetch("/api/snapshot/capture", {
+      method: "POST",
+      headers: { "X-PetitPlanet-Action": "1", "X-PetitPlanet-Trigger": "manual" }
+    });
+    let j = null;
+    try { j = await r.json(); } catch(_){}
+    if(r.ok && j && j.ok !== false){
+      showToast("抓取完成，正在刷新地图", 2000);
+    } else {
+      const msg = (j && (j.error || j.message)) ? String(j.error || j.message) : ("HTTP " + r.status);
+      showToast("抓取失败：" + msg.slice(0, 40), 3600);
+    }
+  } catch(e){
+    showToast("无法连接电脑抓取服务", 3200);
+  } finally {
+    captureBusy = false;
+    btn.disabled = false;
+    btn.textContent = "抓取";
+    // Immediately poll latest state after capture finishes.
+    pollState(true);
+  }
+});
+
+// ---------- Bottom sheet with GPU transform snap ----------
+const sheet = $("sheet");
+let sheetDrag = null;
+let detailTabVisible = false;
+
+function sheetOffsets(){
+  const h = sheet.offsetHeight || 380;
+  const headH = (document.getElementById('sheetHead') || {}).offsetHeight || 60;
+  const detailH = Math.min(Math.max(235, VH * 0.34), 330);
+  return {
+    peek: Math.max(0, h - headH),
+    open: 0,
+    detail: Math.max(0, h - detailH - getBottomSafePx())
+  };
+}
+function getBottomSafePx(){
+  return 0; // padding-bottom env() is inside height; snap top positions only.
+}
+function applySheetTransform(anim){
+  sheet.classList.toggle("anim", anim);
+  const ty = sheetOffsets()[sheetMode] || 0;
+  sheet.style.transform = `translate3d(0, ${ty}px, 0)`;
+  $("sheetChevron").textContent = sheetMode === "peek" ? "⌃" : "⌄";
+}
+function layoutSheet(anim){
+  applySheetTransform(anim);
+  updateSheetSummary();
+}
+function closeSheetToPeek(){
+  sheetMode = "peek";
+  applySheetTransform(true);
+  updateSheetSummary();
+}
+function openSheetTab(tab){
+  if(tab === "detail") sheetMode = "detail";
+  else {
+    sheetMode = "open";
+    lastNonDetailTab = tab;
+  }
+  activeTab = tab;
+  updateTabsUI();
+  applySheetTransform(true);
+  updateSheetSummary();
+  if(tab === "legend") renderLegend();
+  else if(tab === "bio") renderBioControls();
+}
+function updateTabsUI(){
+  $("tabLegend").classList.toggle("active", activeTab === "legend");
+  $("tabBio").classList.toggle("active", activeTab === "bio");
+  $("tabDetail").classList.toggle("active", activeTab === "detail");
+  $("panelLegend").classList.toggle("hidden", activeTab !== "legend");
+  $("panelBio").classList.toggle("hidden", activeTab !== "bio");
+  $("panelDetail").classList.toggle("hidden", activeTab !== "detail");
+}
+
+$("tabLegend").addEventListener("click", () => openSheetTab("legend"));
+$("tabBio").addEventListener("click", () => openSheetTab("bio"));
+$("tabDetail").addEventListener("click", () => { if(state.selectedItem) openDetailSheet(state.selectedItem); else openSheetTab("detail"); });
+$("filterBtn").addEventListener("click", () => {
+  if(sheetMode === "open" && activeTab === "legend") closeSheetToPeek();
+  else openSheetTab("legend");
+});
+
+// Sheet header drag + tap toggle.
+$("sheetHead").addEventListener("pointerdown", (ev) => {
+  sheetDrag = { y0: ev.clientY, t0: performance.now(), startTy: sheetOffsets()[sheetMode], moved: 0 };
+  $("sheetHead").setPointerCapture(ev.pointerId);
+  sheet.classList.remove("anim");
+});
+$("sheetHead").addEventListener("pointermove", (ev) => {
+  if(!sheetDrag) return;
+  const dy = ev.clientY - sheetDrag.y0;
+  sheetDrag.moved = Math.max(sheetDrag.moved, Math.abs(dy));
+  const off = sheetOffsets();
+  const cur = clamp(sheetDrag.startTy + dy, off.open - 10, off.peek + 10);
+  sheet.style.transform = `translate3d(0, ${cur}px, 0)`;
+});
+function endSheetDrag(ev){
+  if(!sheetDrag) return;
+  const dy = ev.clientY - sheetDrag.y0;
+  const moved = sheetDrag.moved;
+  sheetDrag = null;
+  try { $("sheetHead").releasePointerCapture(ev.pointerId); } catch(_){}
+  if(moved < 8){
+    if(sheetMode === "peek") openSheetTab(lastNonDetailTab);
+    else closeSheetToPeek();
+    return;
+  }
+  const off = sheetOffsets();
+  const cur = sheetDragStartFromCurrent();
+  // Choose target snap based on drag direction & position.
+  if(dy < -55) openSheetTab(lastNonDetailTab);
+  else if(dy > 55){
+    if(sheetMode === "open" && cur < off.peek * 0.55) closeSheetToPeek();
+    else closeSheetToPeek();
+  } else {
+    // Snap to nearest of open, detail (if detail tab), peek.
+    const candidates = sheetMode === "detail" ? [off.open, off.detail, off.peek] : [off.open, off.peek];
+    let best = candidates[0];
+    for(const c of candidates) if(Math.abs(c - cur) < Math.abs(best - cur)) best = c;
+    if(best === off.peek) closeSheetToPeek();
+    else if(best === off.detail) openDetailSheet(state.selectedItem);
+    else openSheetTab(lastNonDetailTab);
+  }
+}
+function sheetDragStartFromCurrent(){
+  const m = /translate3d\(0,\s*([\d.-]+)px/.exec(sheet.style.transform || "");
+  return m ? parseFloat(m[1]) : sheetOffsets()[sheetMode];
+}
+$("sheetHead").addEventListener("pointerup", endSheetDrag);
+$("sheetHead").addEventListener("pointercancel", endSheetDrag);
+
+// Track scroll in sheet panels so background heartbeat does not rebuild DOM while user scrolls.
+let lastPanelScrollAt = 0;
+["panelLegend", "panelBio"].forEach((id) => {
+  $(id).addEventListener("scroll", () => { lastPanelScrollAt = performance.now(); }, { passive: true });
+});
+function panelBusyScrolling(){
+  return (performance.now() - lastPanelScrollAt) < 900;
+}
+function scheduleLegendRefresh(){
+  if(activeTab !== "legend" || sheetMode !== "open") return;
+  if(panelBusyScrolling()){ setTimeout(scheduleLegendRefresh, 1000); return; }
+  renderLegend();
+}
+
+function updateFilterBadge(){
+  const present = Object.keys(state.kindCounts).filter((k) => !HIDDEN_DEFAULT.has(k));
+  const groups = new Set(present.map(legendGroupOf));
+  const onCount = Array.from(groups).filter((g) => state.enabled.has(g)).length;
+  $("filterBadge").textContent = String(onCount);
+}
+
+function updateSheetSummary(){
+  let onGroups = state.enabled.size;
+  const groupCount = new Set(Object.keys(state.kindCounts).filter((k) => !HIDDEN_DEFAULT.has(k)).map(legendGroupOf)).size;
+  $("sheetSummaryTitle").textContent = sheetMode === "detail" && state.selectedItem ? "选中详情" : "图例与生物筛选";
+  if(sheetMode === "detail" && state.selectedItem){
+    $("sheetSummaryText").textContent = state.selectedItem.n;
+  } else if(sheetMode === "peek"){
+    $("sheetSummaryText").textContent = `图例 ${onGroups}/${groupCount || "—"} · 点按展开`;
+  } else {
+    $("sheetSummaryText").textContent = "单指平移 · 双指缩放/旋转";
+  }
+}
+
+// ---------- Legend chips with baked thumbnail icons ----------
+const legendThumbCache = new Map();
+function drawKindThumb(cv, kind){
+  const g = cv.getContext("2d");
+  g.clearRect(0, 0, cv.width, cv.height);
+  // Find a representative item for this legend group with icon/model.
+  const rep = state.items.find((it) => legendGroupOf(it.k) === kind && (it.mi >= 0 || it.ii >= 0));
+  if(rep){
+    if(rep.mi >= 0 && atlas && atlas.models[rep.mi]){
+      const r = atlas.models[rep.mi][2][0];
+      const bmp = r && atlasSheets[r[0]];
+      if(bmp){
+        const s = Math.min(cv.width * 0.92 / r[3], cv.height * 0.92 / r[4]);
+        const dw = r[3] * s, dh = r[4] * s;
+        g.drawImage(bmp, r[1], r[2], r[3], r[4], (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+        return;
+      }
+    }
+    if(rep.ii >= 0 && iconRectByIdx[rep.ii]){
+      const r = iconRectByIdx[rep.ii];
+      const bmp = r && atlasSheets[r[0]];
+      if(bmp){
+        const s = Math.min(cv.width * 0.9 / r[3], cv.height * 0.9 / r[4]);
+        const dw = r[3] * s, dh = r[4] * s;
+        g.drawImage(bmp, r[1], r[2], r[3], r[4], (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+        return;
+      }
+    }
+  }
+  g.fillStyle = KIND_COLOR[kind] || "#8a94a0";
+  g.beginPath(); g.arc(cv.width / 2, cv.height / 2, cv.width * 0.34, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#fff"; g.font = `bold ${Math.round(cv.width * 0.42)}px sans-serif`;
+  g.textAlign = "center"; g.textBaseline = "middle";
+  const label = kind === "facility" ? "设" : (KIND_LABEL[kind] || "其").slice(0, 1);
+  g.fillText(label, cv.width / 2, cv.height / 2 + 1);
+}
+
+function renderLegend(){
+  const grid = $("legendGrid");
+  grid.textContent = "";
+  // Aggregate counts by legend group and prefer representative order.
+  const groupCounts = {};
+  for(const k in state.kindCounts){
+    if(HIDDEN_DEFAULT.has(k)) continue;
+    const grp = legendGroupOf(k);
+    groupCounts[grp] = (groupCounts[grp] || 0) + state.kindCounts[k];
+  }
+  const preferredOrder = ["tree", "mineral", "fish", "insect", "beach", "creature", "flower", "crop", "bush", "grass", "mushroom", "item", "collectible", "reef", "facility", "building", "furniture", "boat", "npc", "otherplayer"];
+  const keys = Object.keys(groupCounts).sort((a, b) => {
+    const ia = preferredOrder.indexOf(a), ib = preferredOrder.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (groupCounts[b] - groupCounts[a]);
+  });
+  const frag = document.createDocumentFragment();
+  for(const grp of keys){
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "legend-chip" + (state.enabled.has(grp) ? "" : " off");
+    const cv = document.createElement("canvas");
+    cv.width = 60; cv.height = 60;
+    drawKindThumb(cv, grp);
+    const txt = document.createElement("div");
+    txt.className = "lc-text";
+    const nm = document.createElement("div");
+    nm.className = "lc-name";
+    nm.textContent = grp === "facility" ? "设施/家具" : (KIND_LABEL[grp] || grp);
+    const ct = document.createElement("div");
+    ct.className = "lc-cnt";
+    ct.textContent = groupCounts[grp] + " 个";
+    txt.appendChild(nm); txt.appendChild(ct);
+    btn.appendChild(cv); btn.appendChild(txt);
+    btn.addEventListener("click", () => {
+      if(state.enabled.has(grp)) state.enabled.delete(grp);
+      else state.enabled.add(grp);
+      btn.classList.toggle("off", !state.enabled.has(grp));
+      updateFilterBadge();
+      updateSheetSummary();
+      savePrefs();
+      scheduleDraw();
+    });
+    frag.appendChild(btn);
+  }
+  grid.appendChild(frag);
+}
+
+$("legendAll").addEventListener("click", () => {
+  for(const k in state.kindCounts) if(!HIDDEN_DEFAULT.has(k)) state.enabled.add(legendGroupOf(k));
+  renderLegend(); updateFilterBadge(); updateSheetSummary(); savePrefs(); scheduleDraw();
+});
+$("legendNone").addEventListener("click", () => {
+  state.enabled.clear();
+  renderLegend(); updateFilterBadge(); updateSheetSummary(); savePrefs(); scheduleDraw();
+});
+
+// ---------- Bio filter chips ----------
+const BIO_TYPE_DEFS = [["insect", "昆虫"], ["fish", "鱼类"], ["coast", "海岸/其他"]];
+const BIO_STAR_DEFS = [["1", "1星"], ["2", "2星"], ["3", "3星"], ["rainbow", "炫彩"]];
+const BIO_Q_DEFS = [["white", "白品质"], ["purple", "紫品质"], ["gold", "金品质"]];
+
+function renderChipRow(el, defs, set, countsObj, onToggle){
+  el.textContent = "";
+  for(const [key, label] of defs){
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "f-chip" + (set.has(key) ? " on" : "");
+    const cnt = countsObj ? (countsObj[key] || 0) : null;
+    b.textContent = cnt != null ? `${label} ${cnt}` : label;
+    b.addEventListener("click", () => {
+      if(set.has(key)) set.delete(key); else set.add(key);
+      onToggle();
+      savePrefs();
+      scheduleDraw();
+    });
+    el.appendChild(b);
+  }
+}
+
+function renderBioControls(){
+  renderChipRow($("bioTypes"), BIO_TYPE_DEFS, state.bioTypes, state.bioCounts, renderBioControls);
+  const starCounts = { "1":0, "2":0, "3":0, rainbow:0 };
+  const qCounts = { white:0, purple:0, gold:0 };
+  for(const it of state.items){
+    if(!isBioKind(it.k) || !passesBioTypeOnly(it)) continue;
+    if(it.fl & 1) starCounts.rainbow++;
+    else if(it.st >= 1 && it.st <= 3) starCounts[it.st]++;
+    const q = it.q || "white";
+    if(qCounts[q] != null) qCounts[q]++;
+  }
+  renderChipRow($("bioStars"), BIO_STAR_DEFS, state.bioStars, starCounts, renderBioControls);
+  renderChipRow($("bioQualities"), BIO_Q_DEFS, state.bioQualities, qCounts, renderBioControls);
+  $("bioUncOnly").classList.toggle("on", state.bioUncOnly);
+  $("bioStarUncOnly").classList.toggle("on", state.bioStarUncOnly);
+
+  // Show currently displayed bio count.
+  let shown = 0;
+  for(const it of state.items) if(isBioKind(it.k) && passesFilter(it)) shown++;
+  $("bioCountLine").textContent = `当前筛选条件下显示 ${shown} 只生物。设置会自动保存在本机。`;
+}
+function passesBioTypeOnly(it){
+  const bt = bioTypeOf(it.k);
+  return bt && state.bioTypes.has(bt);
+}
+$("bioUncOnly").addEventListener("click", () => {
+  state.bioUncOnly = !state.bioUncOnly;
+  if(state.bioUncOnly) state.bioStarUncOnly = false;
+  renderBioControls(); savePrefs(); scheduleDraw();
+});
+$("bioStarUncOnly").addEventListener("click", () => {
+  state.bioStarUncOnly = !state.bioStarUncOnly;
+  if(state.bioStarUncOnly) state.bioUncOnly = false;
+  renderBioControls(); savePrefs(); scheduleDraw();
+});
+
+// ---------- Detail card ----------
+function openDetailSheet(it){
+  state.selectedItem = it;
+  state.selectedGuid = it.g;
+  detailRenderedGuid = null;
+  openSheetTab("detail");
+  renderDetail(it);
+  scheduleDraw();
+}
+
+function renderDetail(it){
+  detailRenderedGuid = it.g;
+  const wrap = document.createElement("div");
+  wrap.className = "detail-wrap";
+
+  const art = document.createElement("div");
+  art.className = "detail-art";
+  const cv = document.createElement("canvas");
+  cv.width = 144; cv.height = 144;
+  drawDetailArt(cv, it);
+  art.appendChild(cv);
+
+  const main = document.createElement("div");
+  main.className = "detail-main";
+  const title = document.createElement("div");
+  title.className = "detail-title";
+  title.textContent = it.n;
+  const sub = document.createElement("div");
+  sub.className = "detail-sub";
+  sub.textContent = `${KIND_LABEL[it.k] || it.k} · 坐标格 (${it.x.toFixed(1)}, ${it.y.toFixed(1)})`;
+  main.appendChild(title); main.appendChild(sub);
+
+  const tags = [];
+  if(isBioKind(it.k)){
+    if(it.fl & 1) tags.push(["炫彩", "#fde3fa"]);
+    else if(it.st > 0) tags.push([`${it.st} 星`, "#fff3cf"]);
+    if(it.q) tags.push([{ white:"白品质", purple:"紫品质", gold:"金品质" }[it.q] || it.q, "#eef2f7"]);
+    if(it.fl & 2) tags.push(["图鉴未解锁", "#ffe2dc"]);
+    else if(it.fl & 4) tags.push(["新星级未解锁", "#ffe9cf"]);
+  }
+  if(tags.length){
+    const tagBox = document.createElement("div");
+    tagBox.className = "detail-tags";
+    for(const [label, bg] of tags){
+      const s = document.createElement("span");
+      s.className = "d-tag";
+      s.textContent = label;
+      s.style.background = bg;
+      s.style.color = "#4b3626";
+      tagBox.appendChild(s);
+    }
+    main.appendChild(tagBox);
+  }
+  wrap.appendChild(art); wrap.appendChild(main);
+
+  const container = $("detailContent");
+  container.textContent = "";
+  container.appendChild(wrap);
+
+  if(it.ex && it.ex !== (it.k === "reef" ? it.ex : null)){
+    const ex = document.createElement("div");
+    ex.className = "detail-extra";
+    if(it.k === "mineral" && /^\d/.test(it.ex)) ex.textContent = "耐久度 / 剩余矿量：" + it.ex;
+    else ex.textContent = it.ex;
+    container.appendChild(ex);
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "detail-actions";
+  const centerBtn = document.createElement("button");
+  centerBtn.type = "button"; centerBtn.className = "btn primary"; centerBtn.textContent = "在地图上居中";
+  centerBtn.addEventListener("click", () => {
+    cam.cx = it.x; cam.cy = it.y;
+    cam.scale = clampScale(Math.max(cam.scale, 8));
+    state.follow = false; updateFollowUI();
+    closeSheetToPeek();
+    scheduleDraw();
+  });
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button"; closeBtn.className = "btn"; closeBtn.textContent = "关闭详情";
+  closeBtn.addEventListener("click", () => {
+    state.selectedItem = null; state.selectedGuid = null;
+    closeSheetToPeek();
+    scheduleDraw();
+  });
+  actions.appendChild(centerBtn); actions.appendChild(closeBtn);
+  container.appendChild(actions);
+}
+
+function drawDetailArt(cv, it){
+  const g = cv.getContext("2d");
+  g.clearRect(0, 0, cv.width, cv.height);
+  if(it.mi >= 0 && atlas && atlas.models[it.mi]){
+    const r = atlas.models[it.mi][2][0];
+    const bmp = r && atlasSheets[r[0]];
+    if(bmp){
+      const s = Math.min(cv.width * 0.88 / r[3], cv.height * 0.88 / r[4]);
+      const dw = r[3] * s, dh = r[4] * s;
+      g.drawImage(bmp, r[1], r[2], r[3], r[4], (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+      return;
+    }
+  }
+  if(it.ii >= 0 && iconRectByIdx[it.ii]){
+    const r = iconRectByIdx[it.ii];
+    const bmp = r && atlasSheets[r[0]];
+    if(bmp){
+      const s = Math.min(cv.width * 0.88 / r[3], cv.height * 0.88 / r[4]);
+      const dw = r[3] * s, dh = r[4] * s;
+      g.drawImage(bmp, r[1], r[2], r[3], r[4], (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+      return;
+    }
+  }
+  g.fillStyle = KIND_COLOR[it.k] || "#8a94a0";
+  g.beginPath(); g.arc(cv.width / 2, cv.height / 2, cv.width * 0.32, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#fff"; g.font = `bold ${Math.round(cv.width * 0.32)}px sans-serif`;
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText((it.n || "物").slice(0, 1), cv.width / 2, cv.height / 2 + 2);
+}
+
+// ---------- Single heartbeat polling + visibility lifecycle ----------
+let pollBusy = false;
+async function pollState(forceFull){
+  if(pollBusy || document.hidden) return;
+  pollBusy = true;
+  try {
+    const since = forceFull ? "" : state.version;
+    const r = await fetch("/api/mobile/state?since=" + encodeURIComponent(since), { cache: "no-store" });
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    const data = await r.json();
+    state.netError = "";
+    state.lastOkAt = Date.now();
+
+    if(data.unchanged){
+      state.status = data.status || state.status;
+      if(data.terrainVersion && data.terrainVersion !== state.terrainVersion){
+        state.terrainVersion = data.terrainVersion;
+        await loadTerrain(false);
+      }
+      updateStatusPill();
+      return;
+    }
+
+    if(data.atlas && atlas && data.atlas !== atlas.version){
+      // Atlas was rebuilt on PC -> reload manifest and sprites.
+      try { await loadAtlas(); } catch(_){}
+    }
+    state.hasLiveOnce = !!data.hasLive;
+    const prevTv = state.terrainVersion;
+    ingestSnapshot(data);
+    if((data.terrainVersion && data.terrainVersion !== prevTv) || !terrainMeta){
+      await loadTerrain(false);
+    }
+  } catch(e){
+    state.netError = e && e.message ? e.message : "网络错误";
+    updateStatusPill();
+  } finally {
+    pollBusy = false;
+  }
+}
+state.hasLiveOnce = false;
+
+// When document returns from background (Via switching apps / screen off), immediately sync once.
+document.addEventListener("visibilitychange", () => {
+  if(!document.hidden){
+    pollState(false);
+    scheduleDraw();
+  }
+});
+window.addEventListener("pageshow", () => { pollState(false); });
+
+// ---------- Bootstrap ----------
+let bootDone = false;
+async function init(){
+  applyTheme(theme, false);
+  $("menuLabelsVal").textContent = state.showLabels ? "开" : "关";
+  updateTabsUI();
+  resizeCanvas();
+
+  const terrainP = loadTerrain(true).catch(() => false);
+  const atlasP = loadAtlas().catch(() => {});
+  const stateP = pollState(true);
+  await Promise.all([terrainP, atlasP, stateP]);
+
+  // Fallback initial camera fit when terrain grid cache is not built yet.
+  if(!terrainMeta){
+    if(state.items.length){
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for(const it of state.items){
+        if(it.x < minX) minX = it.x; if(it.x > maxX) maxX = it.x;
+        if(it.y < minY) minY = it.y; if(it.y > maxY) maxY = it.y;
+      }
+      landBounds = [minX, minY, Math.max(minX + 20, maxX), Math.max(minY + 20, maxY)];
+    }
+    fitAll();
+  }
+  layoutSheet(false);
+  updateStatusPill();
+  updateSubtitle();
+  scheduleDraw();
+  bootDone = true;
+
+  const mask = $("loadingMask");
+  if(mask){
+    mask.style.transition = "opacity .25s";
+    mask.style.opacity = "0";
+    setTimeout(() => { try { mask.remove(); } catch(_){ } }, 280);
+  }
+
+  // Single heartbeat: lightweight `since` request every 2.5s while page is visible.
+  setInterval(() => { if(!document.hidden) pollState(false); }, 2500);
+}
+
+// Small read-only hook for diagnostics / automated verification.
+window.__mobileMap = {
+  cam, state,
+  get sheetMode(){ return sheetMode; },
+  get activeTab(){ return activeTab; },
+  draw: () => drawFrame(performance.now()),
+  poll: (full) => pollState(!!full),
+  worldToScreen, screenToWorld,
+  openSheetTab, closeSheetToPeek, fitAll, locateMe, selectItem, hitTest, passesFilter
+};
+
+init().catch((e) => {
+  const sub = $("loadingSub");
+  if(sub) sub.textContent = "初始化失败：" + (e && e.message ? e.message : e);
+});
+
+})();
+</script>
+</body>
+</html>

@@ -3,6 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+  (function(){
+    try{
+      if(/[?&](full|desktop)=1/.test(location.search||"")) return;
+      var coarse=window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+      if(coarse && Math.min(window.screen.width||9999, window.screen.height||9999) < 900 && window.innerWidth < 900){
+        try{ window.stop(); }catch(__){}
+        location.replace("/mobile");
+      }
+    }catch(_){}
+  })();
+  </script>
   <title>星布谷地 · 资源地图 v1.0.3</title>
   <style>
     :root { --bg:#f3ecd9; --panel:#fffaf0; --text:#4b3a28; --muted:#8b775c; --line:#e7d7b9; --soft:#f4ebd7; --red:#c13d2e; --green:#5f8f4e; --blue:#3d6f97; --gold:#d8a64c; --shadow:0 12px 32px rgba(96,72,38,.10); }
@@ -538,6 +550,7 @@
         </div>
       </div>
       <div class="controls">
+        <a class="btn small" href="/mobile" title="轻量手机竖屏版（免 3D 与全量素材）" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">手机版</a>
         <button class="pill stop" id="stopServerBtn" type="button" title="停止本地服务并退出后台进程">停止服务</button>
         <button class="pill monitor" id="monitorBtn" type="button" title="开源软件，免费发布，收费侵权。">单次抓取</button>
         <button class="pill monitor" id="autoCaptureBtn" type="button" title="自动抓取在每次抓取时会造成游戏轻微卡顿0.3-1秒！">持续抓取</button>

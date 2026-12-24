@@ -26,6 +26,7 @@ THEME = os.path.join(STATE, "theme.json")
 QUALITY = os.path.join(STATE, "quality_by_name.json")
 QUALITY_CONFIG = os.path.join(STATE, "quality_by_config.json")
 PAGE = os.path.join(HERE, "snapshot_view.html")
+MOBILE_PAGE = os.path.join(HERE, "mobile_view.html")
 CONFIG = os.path.join(STATE, "config.json")
 
 _busy = False
@@ -823,6 +824,23 @@ def capture_now(refresh_terrain=False, trigger="manual"):
         _busy = False
 
 
+# Lazy mobile compact-state builder (stdlib only).
+_MOBILE_BUILDER = None
+_MOBILE_BUILDER_LOCK = threading.Lock()
+
+
+def _get_mobile_builder():
+    global _MOBILE_BUILDER
+    if _MOBILE_BUILDER is None:
+        with _MOBILE_BUILDER_LOCK:
+            if _MOBILE_BUILDER is None:
+                import mobile_state
+                _MOBILE_BUILDER = mobile_state.MobileStateBuilder(
+                    STATE, os.path.join(HERE, "icons"), os.path.join(HERE, "map-assets")
+                )
+    return _MOBILE_BUILDER
+
+
 class QuietHTTPServer(ThreadingHTTPServer):
     def handle_error(self, request, client_address):
         # Browsers routinely close/refresh a tab while images/JSON are still
@@ -888,6 +906,23 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, ValueError, TypeError):
             self._file(TERRAIN, "application/json; charset=utf-8")
 
+    def _mobile_state(self):
+        from urllib.parse import urlparse, parse_qs
+        qs = parse_qs(urlparse(self.path).query)
+        since = (qs.get("since") or [""])[0]
+        version, raw, head = _get_mobile_builder().get_payload_bytes(status)
+        if since and since == version and head:
+            self._json(200, {"unchanged": True, **head})
+            return
+        self._send(200, raw, "application/json; charset=utf-8")
+
+    def _mobile_terrain(self):
+        raw, _gz = _get_mobile_builder().get_terrain_bytes()
+        if raw is None:
+            self._json(200, {})
+            return
+        self._send(200, raw, "application/json; charset=utf-8")
+
     def _allowed_hosts(self):
         port = int(self.server.server_address[1])
         return {f"127.0.0.1:{port}", f"localhost:{port}", "127.0.0.1", "localhost"}
@@ -918,7 +953,25 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(403, {"ok": False, "error": "forbidden_host"})
                 return
             if path in ("/", "/index.html", "/snapshot_view.html"):
+                ua = (self.headers.get("User-Agent") or "").lower()
+                if ("full=1" not in self.path and "desktop=1" not in self.path
+                        and any(t in ua for t in ("mobile", "android", "iphone", "ipod"))):
+                    self.send_response(302)
+                    self.send_header("Location", "/mobile")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 self._file(PAGE, "text/html; charset=utf-8")
+                return
+            if path in ("/mobile", "/mobile.html", "/mobile/"):
+                self._file(MOBILE_PAGE, "text/html; charset=utf-8")
+                return
+            if path == "/api/mobile/state":
+                self._mobile_state()
+                return
+            if path == "/api/mobile/terrain":
+                self._mobile_terrain()
                 return
             if path == "/api/auto/status":
                 self._json(200, auto_status())
