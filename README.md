@@ -6,6 +6,8 @@
 
 <h2>在当前反作弊环境下，使用第三方工具皆具备高风险性，无论视觉、图色、读取或宏功能，请各位玩家珍惜个人账号，遵守游戏协议游玩。</h2>
 
+<h2>已使用和仍在使用的用户，相关风险由用户自行承担；由此产生的一切损失与法律责任，项目作者不承担责任。</h2>
+
 # 星布谷地资源地图（已停止维护）
 
 [![Stars](https://img.shields.io/github/stars/WeskNissenFOX/petitplanet-resource-map?style=flat-square&label=Stars&color=blue)](https://github.com/WeskNissenFOX/petitplanet-resource-map/stargazers)
